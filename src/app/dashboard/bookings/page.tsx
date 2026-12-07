@@ -14,6 +14,7 @@ import { redirect } from "next/navigation";
 import { getBookingsByUserId } from "@/data-access/booking";
 import { BookingCard } from "@/components/booking-card";
 import { Metadata } from "next";
+import { isAdmin } from "@/lib/roles";
 
 export const metadata: Metadata = {
   title: "Renta | My Bookings",
@@ -26,7 +27,8 @@ export default async function BookingsPage() {
     redirect("/login");
   }
 
-  const bookings = await getBookingsByUserId(session?.user.id);
+  const admin = isAdmin(session.user.roles);
+  const bookings = await getBookingsByUserId(session.user.id);
 
   return (
     <div className="w-full flex flex-col gap-4">
@@ -40,7 +42,7 @@ export default async function BookingsPage() {
             </BreadcrumbItem>
             <BreadcrumbSeparator className="hidden md:block" />
             <BreadcrumbItem>
-              <BreadcrumbPage>My Bookings</BreadcrumbPage>
+              <BreadcrumbPage>{admin ? "Bookings" : "My Rentals"}</BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
@@ -52,9 +54,13 @@ export default async function BookingsPage() {
         <div className="rounded-lg bg-gradient-to-r from-green-50 to-blue-50 p-6">
           <div className="flex md:items-center flex-col md:flex-row gap-2 justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">My Bookings</h1>
+              <h1 className="text-2xl font-bold text-gray-900">
+                {admin ? "Bookings" : "My Rentals"}
+              </h1>
               <p className="text-gray-600 mt-1">
-                Here you can manage your bookings.
+                {admin
+                  ? "Confirm, complete, or cancel rentals for the fleet."
+                  : "Every vehicle you have booked, including past rentals."}
               </p>
             </div>
           </div>
@@ -62,11 +68,13 @@ export default async function BookingsPage() {
         {bookings.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {bookings.map((booking, index) => (
-              <BookingCard key={index} booking={booking} />
+              <BookingCard key={booking.id || index} booking={booking} canManage={admin} />
             ))}
           </div>
         ) : (
-          <p className="text-gray-500">No bookings found.</p>
+          <p className="text-gray-500">
+            {admin ? "No bookings found." : "You have not booked a vehicle yet."}
+          </p>
         )}
       </div>
     </div>

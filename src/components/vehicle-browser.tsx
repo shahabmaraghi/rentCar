@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 
 import VehiclePublicCard from "./vehicle-public-card";
-import { vehicleTypeOptions, VehicleWithOwner } from "@/types/vehicle.type";
+import { vehicleTypeOptions, VehicleListing } from "@/types/vehicle.type";
 import { PaginationMetadata } from "@/types/pagination";
 import { createQueryString, getPageNumbers } from "@/lib/utils";
 import { useDebouncer } from "@/hooks/use-debouncer";
@@ -26,7 +26,7 @@ export default function VehiclesBrowser({
   vehicles,
   pagination,
 }: {
-  vehicles: VehicleWithOwner[];
+  vehicles: VehicleListing[];
   pagination: PaginationMetadata;
 }) {
   const router = useRouter();

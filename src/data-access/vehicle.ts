@@ -1,3 +1,4 @@
+import { apiUrl } from "@/lib/api-url";
 import { authOptions } from "@/lib/auth";
 import { vehicleCreationSchema } from "@/schemas/vehicle.schema";
 import { PaginationMetadata } from "@/types/pagination";
@@ -5,15 +6,15 @@ import {
   PagedResponse,
   Vehicle,
   VehicleQueryParameters,
-  VehicleWithOwner,
+  VehicleListing,
 } from "@/types/vehicle.type";
 import { getServerSession } from "next-auth";
 import z from "zod";
 
 export const getAllVehicles = async (
   params: VehicleQueryParameters
-): Promise<PagedResponse<VehicleWithOwner>> => {
-  const url = new URL(`${process.env.NEXT_PUBLIC_API_URL}/Vehicle`);
+): Promise<PagedResponse<VehicleListing>> => {
+  const url = new URL(apiUrl("/Vehicle"));
 
   url.searchParams.append("PageNumber", params.pageNumber.toString());
   url.searchParams.append("PageSize", params.pageSize.toString());
@@ -54,13 +55,13 @@ export const getAllVehicles = async (
       };
 
   // Extract data from body
-  const data: VehicleWithOwner[] = await res.json();
+  const data: VehicleListing[] = await res.json();
 
   return { data, pagination };
 };
 
 export const getVehicleById = async (id: string): Promise<Vehicle> => {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/Vehicle/${id}`);
+  const res = await fetch(apiUrl(`/Vehicle/${id}`));
 
   if (!res.ok) {
     throw new Error(`Failed to fetch vehicle with id ${id}`);
@@ -79,7 +80,7 @@ export const getVehiclesByUserId = async (
   }
 
   const res = await fetch(
-    `${process.env.NEXT_PUBLIC_API_URL}/Vehicle/user/${userId}`,
+    apiUrl(`/Vehicle/user/${userId}`),
     {
       headers: {
         Authorization: `Bearer ${session.user.token}`,
@@ -119,7 +120,7 @@ export const createVehicle = async (
     formData.append("vehicleImageFile", vehicleImageFile);
   }
 
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/Vehicle`, {
+  const res = await fetch(apiUrl("/Vehicle"), {
     method: "POST",
     headers: {
       Authorization: `Bearer ${session.user.token}`,
@@ -163,7 +164,7 @@ export const updateVehicle = async (
     formData.append("vehicleImageFile", vehicleImageFile);
   }
 
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/Vehicle/${id}`, {
+  const res = await fetch(apiUrl(`/Vehicle/${id}`), {
     method: "PATCH",
     headers: {
       Authorization: `Bearer ${session.user.token}`,
@@ -186,7 +187,7 @@ export const deleteVehicle = async (id: string): Promise<void> => {
     throw new Error("Unauthorized: No session or access token found");
   }
 
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/Vehicle/${id}`, {
+  const res = await fetch(apiUrl(`/Vehicle/${id}`), {
     method: "DELETE",
     headers: {
       Authorization: `Bearer ${session.user.token}`,

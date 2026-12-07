@@ -32,7 +32,13 @@ import { userLoginSchema } from "@/schemas/user.schema";
 import { toast } from "sonner";
 import { Separator } from "@/components/ui/separator";
 
-const LoginForm = () => {
+const LoginForm = ({
+  callbackUrl = "/dashboard",
+  notice,
+}: {
+  callbackUrl?: string;
+  notice?: string;
+}) => {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
 
@@ -77,7 +83,7 @@ const LoginForm = () => {
         richColors: true,
       });
 
-      router.replace("/dashboard");
+      router.replace(callbackUrl || "/dashboard");
     } catch (error) {
       toast.error("Something went wrong", {
         richColors: true,
@@ -185,15 +191,26 @@ const LoginForm = () => {
             </Button>
           </form>
         </Form>
+        {notice ? <p className="mt-4 text-sm text-amber-800">{notice}</p> : null}
+        <Button asChild className="mt-4 bg-black text-white hover:bg-neutral-800">
+          <a href={`/api/uaepass/login?next=${encodeURIComponent(callbackUrl)}`}>
+            Sign in with UAE PASS
+          </a>
+        </Button>
       </CardContent>
-
       <CardFooter className="flex flex-col items-stretch">
         <Separator />
         <small className="my-4 text-center text-muted-foreground">
-          Don&lsquo;t have an account?{" "}
+          New here?
         </small>
-        <Button variant={"outline"} asChild>
-          <Link href="/register" className="text-primary hover:underline">
+        <Button variant="outline" asChild>
+          <Link
+            href={
+              callbackUrl && callbackUrl !== "/dashboard"
+                ? `/register?callbackUrl=${encodeURIComponent(callbackUrl)}`
+                : "/register"
+            }
+          >
             Create an account
           </Link>
         </Button>

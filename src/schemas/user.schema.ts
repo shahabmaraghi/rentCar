@@ -39,6 +39,23 @@ export const userLoginSchema = z.object({
     ),
 });
 
+export const profileUpdateSchema = z.object({
+  firstName: z
+    .string()
+    .min(2, "First name must contain at least 2 characters")
+    .max(50),
+  lastName: z
+    .string()
+    .min(2, "Last name must contain at least 2 characters")
+    .max(50),
+  phoneNumber: z
+    .string()
+    .refine(
+      (value) => value.trim() === "" || (value.trim().length >= 10 && value.trim().length <= 20),
+      "Enter a valid phone number"
+    ),
+});
+
 export const businessCoordinatesSchema = z.object({
   businessCoordinatesString: z.string().min(1),
 });

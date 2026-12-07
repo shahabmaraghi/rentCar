@@ -19,6 +19,17 @@ import { updateBookingStatusAction } from "@/app/dashboard/bookings/actions";
 import { toast } from "sonner";
 import { LoaderCircle } from "lucide-react";
 
+function scannedBookingId(raw: string) {
+  const value = raw.trim();
+  if (/^[0-9a-f-]{36}$/i.test(value)) return value;
+  try {
+    const match = new URL(value).pathname.match(/\/rentals\/booking\/([0-9a-f-]{36})/i);
+    return match?.[1] ?? "";
+  } catch {
+    return "";
+  }
+}
+
 const QrScannerDrawer = ({ bookingId }: { bookingId: string }) => {
   const [open, setOpen] = useState<boolean>(false);
 
@@ -44,7 +55,7 @@ const QrScannerDrawer = ({ bookingId }: { bookingId: string }) => {
       status: 1,
     };
 
-    if (bookingIdFromQr !== bookingId) {
+    if (scannedBookingId(bookingIdFromQr).toLowerCase() !== bookingId.toLowerCase()) {
       toast.error("Something went wrong", {
         richColors: true,
         description: `You are scanning an invalid QR code for this booking.`,

@@ -12,9 +12,12 @@ import { formatDateTime, formatTime } from "@/lib/utils";
 import QrScannerDrawer from "./qr-scanner";
 import { CancelBookingDialog } from "./cancel-booking-dialog";
 import CompleteBookingDialog from "./complete-booking-dialog";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 interface BookingCardProps {
   booking: BookingWithVehicle;
+  canManage?: boolean;
 }
 
 const getStatusInfo = (status: number) => {
@@ -55,7 +58,7 @@ const getStatusInfo = (status: number) => {
   }
 };
 
-export function BookingCard({ booking }: BookingCardProps) {
+export function BookingCard({ booking, canManage = true }: BookingCardProps) {
   const statusInfo = getStatusInfo(booking.status);
 
   return (
@@ -107,17 +110,27 @@ export function BookingCard({ booking }: BookingCardProps) {
         </div>
       </CardContent>
       <CardFooter className="flex flex-col gap-2">
-        {booking.status === 0 && (
+        {canManage && booking.status === 0 && (
           <>
             <QrScannerDrawer bookingId={booking.id} />
             <CancelBookingDialog bookingId={booking.id} />
           </>
         )}
-        {booking.status === 1 && (
+        {canManage && booking.status === 1 && (
           <>
             <CompleteBookingDialog bookingId={booking.id} />
             <CancelBookingDialog bookingId={booking.id} />
           </>
+        )}
+        {!canManage && (booking.status === 0 || booking.status === 1) && (
+          <Button asChild size="sm" variant="outline">
+            <Link href={`/rentals/booking/${booking.id}`}>
+              View confirmation
+            </Link>
+          </Button>
+        )}
+        {!canManage && booking.status === 0 && (
+          <CancelBookingDialog bookingId={booking.id} />
         )}
       </CardFooter>
     </Card>

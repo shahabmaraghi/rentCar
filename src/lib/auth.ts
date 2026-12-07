@@ -1,6 +1,7 @@
 import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { loginUser } from "@/data-access/user";
+import { consumeUaePassTicket } from "@/server/uaepass";
 
 export const authOptions: NextAuthOptions = {
   secret: process.env.NEXTAUTH_SECRET,
@@ -35,6 +36,17 @@ export const authOptions: NextAuthOptions = {
         }
       },
     }),
+    CredentialsProvider({
+      id: "uaepass",
+      name: "UAE PASS",
+      credentials: {
+        ticket: { label: "Ticket", type: "text" },
+      },
+      async authorize(credentials) {
+        if (!credentials?.ticket) return null;
+        return consumeUaePassTicket(credentials.ticket);
+      },
+    }),
   ],
   callbacks: {
     jwt: async ({ user, token, trigger, session }) => {
@@ -50,8 +62,13 @@ export const authOptions: NextAuthOptions = {
         };
       }
 
-      if (trigger === "update") {
-        return { ...token, ...session.user };
+      if (trigger === "update" && session) {
+        const next =
+          typeof session === "object" && session !== null && "user" in session
+            ? session.user
+            : session;
+
+        return { ...token, ...next };
       }
 
       return token;

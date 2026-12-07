@@ -1,6 +1,6 @@
 import { getToken } from "next-auth/jwt";
 import { NextRequest, NextResponse } from "next/server";
-// import { Roles } from "./types/user.type";
+import { isAdmin, safeCallbackUrl } from "@/lib/roles";
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -20,7 +20,6 @@ export async function middleware(request: NextRequest) {
 
   // If the user is not authenticated
   if (!token) {
-    // Redirect to appropriate sign-in page if trying to access dashboard
     if (pathname.startsWith("/dashboard")) {
       return NextResponse.redirect(new URL("/login", request.url));
     }
@@ -28,12 +27,24 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // If the user is authenticated
-  //   const userRole = token.roles as Roles[];
+  const roles = (token as { roles?: unknown }).roles;
+  const admin = isAdmin(roles);
 
-  // Redirect users trying to access sign-in page
-  if (pathname == "/login" || pathname === "/register") {
+  if (pathname.startsWith("/dashboard/vehicles") && !admin) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
+  }
+
+  if (pathname === "/dashboard/settings" && !admin) {
+    return NextResponse.redirect(
+      new URL("/dashboard/settings/profile", request.url)
+    );
+  }
+
+  if (pathname == "/login" || pathname === "/register") {
+    const callbackUrl = safeCallbackUrl(
+      request.nextUrl.searchParams.get("callbackUrl") ?? undefined
+    );
+    return NextResponse.redirect(new URL(callbackUrl, request.url));
   }
   // Allow access to all other routes
   return NextResponse.next();

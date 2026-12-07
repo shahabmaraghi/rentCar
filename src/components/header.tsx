@@ -17,40 +17,56 @@ const Header = async () => {
           </div>
           <span className="text-2xl font-extrabold bg-clip-text">Renta</span>
         </Link>
-        <nav className="hidden md:flex items-center space-x-8">
-          <Link
-            href="#features"
-            className="text-gray-600 hover:text-gray-900 transition-colors"
-          >
-            Features
-          </Link>
-          <Link
-            href="#how-it-works"
-            className="text-gray-600 hover:text-gray-900 transition-colors"
-          >
-            How it Works
-          </Link>
-          <Link
-            href="#open-source"
-            className="text-gray-600 hover:text-gray-900 transition-colors"
-          >
-            Open Source
-          </Link>
+        <nav className="flex items-center gap-3 md:gap-8">
+          <div className="hidden md:flex items-center space-x-8">
+            <Link
+              href="/demo"
+              className="text-gray-600 hover:text-gray-900 transition-colors"
+            >
+              Demo
+            </Link>
+            <Link
+              href="/#features"
+              className="text-gray-600 hover:text-gray-900 transition-colors"
+            >
+              Features
+            </Link>
+            <Link
+              href="#how-it-works"
+              className="text-gray-600 hover:text-gray-900 transition-colors"
+            >
+              How it Works
+            </Link>
+            <Link
+              href="#open-source"
+              className="text-gray-600 hover:text-gray-900 transition-colors"
+            >
+              Open Source
+            </Link>
+          </div>
           {session ? (
-            <Button asChild variant="outline" className="bg-background">
-              <Link href={"/dashboard"}>
-                My Dashboard <LayoutDashboard />
-              </Link>
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" asChild>
+                <Link href="/demo">Demo</Link>
+              </Button>
+              <Button asChild variant="outline" className="bg-background">
+                <Link href={"/dashboard"}>
+                  My Dashboard <LayoutDashboard />
+                </Link>
+              </Button>
+            </div>
           ) : (
-            <>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" asChild>
+                <Link href="/demo">Demo</Link>
+              </Button>
               <Button variant="outline" asChild>
                 <Link href={"/login"}>Sign In</Link>
               </Button>
               <Button asChild>
-                <Link href={"/register"}>Get Started</Link>
+                <Link href={"/register"}>Create account</Link>
               </Button>
-            </>
+            </div>
           )}
         </nav>
       </div>

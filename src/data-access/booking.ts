@@ -1,10 +1,11 @@
+import { apiUrl } from "@/lib/api-url";
 import { authOptions } from "@/lib/auth";
 import { BookingCreation } from "@/schemas/booking.schema";
 import { Booking, BookingWithVehicle } from "@/types/booking.type";
 import { getServerSession } from "next-auth";
 
 export const getAllBookings = async (): Promise<Booking[]> => {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/Booking`);
+  const res = await fetch(apiUrl("/Booking"));
 
   if (!res.ok) {
     throw new Error("Failed to fetch bookings");
@@ -14,7 +15,7 @@ export const getAllBookings = async (): Promise<Booking[]> => {
 };
 
 export const getBookingById = async (id: string): Promise<Booking | null> => {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/Booking/${id}`);
+  const res = await fetch(apiUrl(`/Booking/${id}`));
 
   if (res.status === 404) {
     return null;
@@ -28,9 +29,18 @@ export const getBookingById = async (id: string): Promise<Booking | null> => {
 export const createBooking = async (
   bookingData: BookingCreation
 ): Promise<Booking> => {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/Booking`, {
+  const session = await getServerSession(authOptions);
+
+  if (!session?.user.token) {
+    throw new Error("Sign in to book a vehicle.");
+  }
+
+  const res = await fetch(apiUrl("/Booking"), {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${session.user.token}`,
+    },
     body: JSON.stringify(bookingData),
   });
 
@@ -48,7 +58,7 @@ export const updateBooking = async (
   id: string,
   bookingData: Booking
 ): Promise<Booking> => {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/Booking/${id}`, {
+  const res = await fetch(apiUrl(`/Booking/${id}`), {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(bookingData),
@@ -67,7 +77,7 @@ export const updateBookingStatus = async (
 ) => {
   const session = await getServerSession(authOptions);
 
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/Booking/${id}`, {
+  const res = await fetch(apiUrl(`/Booking/${id}`), {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
@@ -86,7 +96,7 @@ export const updateBookingStatus = async (
 };
 
 export const deleteBooking = async (id: string): Promise<void> => {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/Booking/${id}`, {
+  const res = await fetch(apiUrl(`/Booking/${id}`), {
     method: "DELETE",
   });
 
@@ -107,7 +117,7 @@ export const getBookingsByUserId = async (
   if (userId !== session?.user.id) throw new Error("User id does not match!");
 
   const res = await fetch(
-    `${process.env.NEXT_PUBLIC_API_URL}/Booking/user/${userId}`,
+    apiUrl(`/Booking/user/${userId}?PageNumber=1&PageSize=50`),
     {
       headers: {
         Authorization: `Bearer ${session?.user.token}`,

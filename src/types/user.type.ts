@@ -40,6 +40,7 @@ export interface UserLoginResponse {
 
 export type UserStats = {
   totalVehicles: number;
+  totalBookings: number;
   totalActiveBookings: number;
   totalCompletedBookings: number;
 };

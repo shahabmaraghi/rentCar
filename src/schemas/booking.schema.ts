@@ -19,7 +19,7 @@ export const bookingCreationSchema = z.object({
   bookerEmail: z.email(),
   bookerPhone: z.string().min(10).max(20),
   // bookerPhoneCountry: z.string("Please provide a contact number"),
-  userId: z.string("User id is required"),
+  userId: z.string().optional(),
   vehicleId: z.string("Vehicle id is required"),
 });
 

@@ -1,4 +1,4 @@
-import { Car, LayoutDashboard, NotebookPen, Settings } from "lucide-react";
+import { Car, LayoutDashboard, NotebookPen, Settings, Wallet } from "lucide-react";
 
 import {
   Sidebar,
@@ -16,6 +16,7 @@ import { SidebarTopLogo } from "./sidebar-top-logo";
 import { NavUser } from "./nav-user";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { isAdmin } from "@/lib/roles";
 
 // Menu items.
 const items = [
@@ -34,7 +35,11 @@ const items = [
     url: "/dashboard/bookings",
     icon: NotebookPen,
   },
-
+  {
+    title: "Finance",
+    url: "/dashboard/finance",
+    icon: Wallet,
+  },
   {
     title: "Settings",
     url: "/dashboard/settings",
@@ -44,11 +49,25 @@ const items = [
 
 export async function AppSidebar() {
   const session = await getServerSession(authOptions);
+  const admin = isAdmin(session?.user.roles);
+  const menu = admin
+    ? items
+    : [
+        items[0],
+        {
+          title: "My Rentals",
+          url: "/dashboard/bookings",
+          icon: NotebookPen,
+        },
+        items[3],
+        items[4],
+      ];
 
   const userDetails = {
     name: `${session?.user?.firstName} ${session?.user?.lastName}` || "Guest",
     email: session?.user?.email || "No email",
     avatar: session?.user?.image || "/default-avatar.png",
+    uaePass: session?.user?.uaePass === true,
   };
 
   return (
@@ -61,7 +80,7 @@ export async function AppSidebar() {
           <SidebarGroupLabel>Application</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {items.map((item) => (
+              {menu.map((item) => (
                 <SidebarMenuItem key={item.title} className="py-2">
                   <SidebarMenuButton asChild>
                     <a href={item.url}>

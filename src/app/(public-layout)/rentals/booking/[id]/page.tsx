@@ -24,7 +24,7 @@ const BookingQrPage = async ({
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Here is the QR code for this booking. Kindly download and show this QR
-          for the vehicle owner to scan.
+          for staff to scan at pickup.
         </p>
         <small>Booking ID: {bookingId}</small>
       </div>

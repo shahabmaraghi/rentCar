@@ -32,7 +32,7 @@ import { registerUserAction } from "./actions";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
 
-const RegisterForm = () => {
+const RegisterForm = ({ callbackUrl }: { callbackUrl?: string }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
@@ -60,12 +60,16 @@ const RegisterForm = () => {
     },
     onSuccess: () => {
       toast.success("Registered successfully!", {
-        description: "Please confirm your email to proceed.",
+        description: "Sign in to book a vehicle and see your rentals.",
         richColors: true,
       });
 
       // router.replace("/confirm-email");
-      router.replace("/login");
+      router.replace(
+        callbackUrl
+          ? `/login?callbackUrl=${encodeURIComponent(callbackUrl)}`
+          : "/login"
+      );
     },
   });
 
@@ -87,7 +91,7 @@ const RegisterForm = () => {
       <CardHeader>
         <CardTitle className="text-4xl text-primary">Register</CardTitle>
         <CardDescription className="text-xl">
-          Create an account to get started.
+          Create a renter account to book vehicles and keep your rental history.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -268,7 +272,14 @@ const RegisterForm = () => {
       <CardFooter className="flex flex-col">
         <small className="py-2 text-center text-muted-foreground">
           Already have an account?{" "}
-          <Link href="/login" className="text-primary hover:underline">
+          <Link
+            href={
+              callbackUrl
+                ? `/login?callbackUrl=${encodeURIComponent(callbackUrl)}`
+                : "/login"
+            }
+            className="text-primary hover:underline"
+          >
             Login
           </Link>
         </small>

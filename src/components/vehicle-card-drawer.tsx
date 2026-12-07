@@ -11,11 +11,9 @@ import {
   DrawerTrigger,
 } from "@/components/ui/drawer";
 import { Button } from "./ui/button";
-import { VehicleWithOwner } from "@/types/vehicle.type";
+import { VehicleListing } from "@/types/vehicle.type";
 import Image from "next/image";
-import { Palette, User2 } from "lucide-react";
-import { Avatar, AvatarFallback } from "./ui/avatar";
-import { initials } from "./vehicle-public-card";
+import { Palette } from "lucide-react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { LatLng } from "leaflet";
@@ -28,10 +26,8 @@ const VehicleDrawerMap = dynamic(() => import("./vehicle-drawer-map"), {
 const VehiclePublicCardDrawer = ({
   vehicle,
 }: {
-  vehicle: VehicleWithOwner;
+  vehicle: VehicleListing;
 }) => {
-  const ownerFull = `${vehicle.ownerName.firstName} ${vehicle.ownerName.lastName}`;
-
   const position: LatLng = JSON.parse(vehicle.businessCoordinates || "null");
 
   return (
@@ -60,24 +56,8 @@ const VehiclePublicCardDrawer = ({
               </div>
             </div>
           </div>
-          <div className="mt-6 flex items-center gap-2">
-            <Avatar className="h-8 w-8">
-              <AvatarFallback>
-                {initials(
-                  vehicle.ownerName.firstName,
-                  vehicle.ownerName.lastName
-                )}
-              </AvatarFallback>
-            </Avatar>
-            <div className="min-w-0">
-              <div className="flex items-center gap-1 text-sm">
-                <User2 className="h-4 w-4 text-muted-foreground" />
-                <span className="line-clamp-1">{ownerFull}</span>
-              </div>
-            </div>
-          </div>
           <div className="mt-4">
-            <h3 className="text-lg font-semibold">Location</h3>
+            <h3 className="text-lg font-semibold">Pickup location</h3>
             {position ? (
               <>
                 <Link

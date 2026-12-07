@@ -33,16 +33,21 @@ import { createBookingAction } from "./actions";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 
-export function BookingForm({ vehicleToBook }: { vehicleToBook: Vehicle }) {
+export function BookingForm({
+  vehicleToBook,
+  renter,
+}: {
+  vehicleToBook: Vehicle;
+  renter: { name: string; email: string; phone: string };
+}) {
   const router = useRouter();
 
   const form = useForm<BookingCreation>({
     resolver: zodResolver(bookingCreationSchema),
     defaultValues: {
-      bookerName: "",
-      bookerEmail: "",
-      bookerPhone: "",
-      userId: vehicleToBook.ownerId,
+      bookerName: renter.name,
+      bookerEmail: renter.email,
+      bookerPhone: renter.phone,
       vehicleId: vehicleToBook.id,
     },
   });
@@ -59,12 +64,12 @@ export function BookingForm({ vehicleToBook }: { vehicleToBook: Vehicle }) {
     onSuccess: ({ data }) => {
       toast.success("Success!", {
         description:
-          "Booking submitted successfully. Please wait for the vehicle owner to contact you directly.",
+          "Booking submitted. Sign the rental contract with UAE PASS before payment.",
         richColors: true,
       });
 
       // router.replace("/confirm-email");
-      router.replace(`/rentals/booking/${data.id}`);
+      router.replace(`/rentals/booking/${data.id}/contract`);
     },
   });
 
@@ -85,9 +90,9 @@ export function BookingForm({ vehicleToBook }: { vehicleToBook: Vehicle }) {
     <Card className="w-full max-w-2xl mx-auto">
       <CardHeader>
         <CardTitle>Create New Booking</CardTitle>
-        <CardDescription>
-          Fill out the form below to create a new vehicle booking.
-        </CardDescription>
+          <CardDescription>
+            Choose the rental dates. The booking is saved to {renter.email}.
+          </CardDescription>
       </CardHeader>
       <CardContent>
         <Form {...form}>
@@ -145,7 +150,7 @@ export function BookingForm({ vehicleToBook }: { vehicleToBook: Vehicle }) {
 
             {/* Booker Information */}
             <div className="space-y-4">
-              <h3 className="text-lg font-medium">Booker Information</h3>
+              <h3 className="text-lg font-medium">Your account</h3>
 
               <FormField
                 control={form.control}
@@ -154,7 +159,7 @@ export function BookingForm({ vehicleToBook }: { vehicleToBook: Vehicle }) {
                   <FormItem>
                     <FormLabel>Full Name</FormLabel>
                     <FormControl>
-                      <Input placeholder="Enter your full name" {...field} />
+                      <Input {...field} readOnly />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -168,7 +173,7 @@ export function BookingForm({ vehicleToBook }: { vehicleToBook: Vehicle }) {
                   <FormItem>
                     <FormLabel>Email</FormLabel>
                     <FormControl>
-                      <Input placeholder="Enter your email" {...field} />
+                      <Input {...field} readOnly />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

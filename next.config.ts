@@ -1,7 +1,14 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  async rewrites() {
+    return [
+      {
+        source: "/api/Auth/:path*",
+        destination: "/api/auth/:path*",
+      },
+    ];
+  },
   async headers() {
     return [
       {
@@ -20,8 +27,9 @@ const nextConfig: NextConfig = {
           {
             key: "Access-Control-Allow-Headers",
             value:
-              "X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version",
+              "X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version, Authorization",
           },
+          { key: "Access-Control-Expose-Headers", value: "X-Pagination" },
         ],
       },
     ];
@@ -31,6 +39,11 @@ const nextConfig: NextConfig = {
       {
         protocol: "https",
         hostname: "renta-s3.s3.ap-southeast-1.amazonaws.com",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "res.cloudinary.com",
         pathname: "/**",
       },
     ],

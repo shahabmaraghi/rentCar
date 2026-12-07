@@ -35,21 +35,19 @@ export default function Home() {
             Book, Scan, Drive
           </h1>
           <p className="text-xl md:text-2xl text-gray-600 mb-8 max-w-3xl mx-auto">
-            The simplest way to rent vehicles. Owners list their cars, renters
-            book instantly, and QR codes make pickup seamless. No paperwork, no
-            hassle.
+            The simplest way to rent a vehicle. Browse the fleet, book
+            instantly, and pick up with a QR code.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12">
             <Button asChild size="lg">
-              <Link href="/register">
-                Start as Owner
+              <Link href="/demo">
+                Demo
                 <ArrowRight className="ml-2 w-4 h-4" />
               </Link>
             </Button>
             <Button asChild size="lg" variant="outline">
-              <Link href="/rentals">
-                Find a Vehicle
-                <Car className="ml-2 w-4 h-4" />
+              <Link href="/register">
+                Create an account
               </Link>
             </Button>
           </div>
@@ -82,7 +80,7 @@ export default function Home() {
                   </div>
                   <h3 className="font-semibold mb-2">Drive Away</h3>
                   <p className="text-sm text-gray-600">
-                    Owner scans, you&lsquo;re ready to go!
+                    Staff scans, you&lsquo;re ready to go!
                   </p>
                 </div>
               </div>
@@ -99,7 +97,7 @@ export default function Home() {
               How Renta Works
             </h2>
             <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-              A seamless experience for both vehicle owners and renters
+              Book a vehicle and pick it up with a QR code
             </p>
           </div>
 
@@ -141,18 +139,17 @@ export default function Home() {
                   <div>
                     <h4 className="font-semibold mb-2">Quick Pickup</h4>
                     <p className="text-gray-600">
-                      Visit the owner&lsquo;s location, show your QR code, and
-                      drive away. It&lsquo;s that simple!
+                      Visit the pickup point, show your QR code, and drive away.
                     </p>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* For Owners */}
+            {/* Pickup */}
             <div>
               <h3 className="text-2xl font-bold mb-8 text-center">
-                For Vehicle Owners
+                At pickup
               </h3>
               <div className="space-y-6">
                 <div className="flex items-start space-x-4">
@@ -160,10 +157,10 @@ export default function Home() {
                     1
                   </div>
                   <div>
-                    <h4 className="font-semibold mb-2">List Your Vehicle</h4>
+                    <h4 className="font-semibold mb-2">Arrive at pickup</h4>
                     <p className="text-gray-600">
-                      Create your account, add vehicle details, photos, and set
-                      your availability and pricing.
+                      The fleet is managed in one place. Come to the pickup
+                      point shown on the vehicle.
                     </p>
                   </div>
                 </div>
@@ -172,10 +169,10 @@ export default function Home() {
                     2
                   </div>
                   <div>
-                    <h4 className="font-semibold mb-2">Receive Bookings</h4>
+                    <h4 className="font-semibold mb-2">Show your QR code</h4>
                     <p className="text-gray-600">
-                      Get notified when someone books your vehicle. View all
-                      booking details in your dashboard.
+                      Your booking stays on your account, and the confirmation
+                      is ready to show at pickup.
                     </p>
                   </div>
                 </div>
@@ -184,10 +181,10 @@ export default function Home() {
                     3
                   </div>
                   <div>
-                    <h4 className="font-semibold mb-2">Scan & Confirm</h4>
+                    <h4 className="font-semibold mb-2">Drive away</h4>
                     <p className="text-gray-600">
-                      Simply scan the renter&lsquo;s QR code to confirm the
-                      booking. Instant verification and peace of mind.
+                      Staff scans the QR code to confirm the booking, then you
+                      can leave with the vehicle.
                     </p>
                   </div>
                 </div>
@@ -228,7 +225,7 @@ export default function Home() {
                 <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mb-4">
                   <BarChart3 className="w-6 h-6 text-purple-600" />
                 </div>
-                <CardTitle>Owner Dashboard</CardTitle>
+                <CardTitle>Admin dashboard</CardTitle>
                 <CardDescription>
                   Comprehensive analytics, booking management, and revenue
                   tracking in one place
@@ -268,10 +265,9 @@ export default function Home() {
                 <div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center mb-4">
                   <MapPin className="w-6 h-6 text-red-600" />
                 </div>
-                <CardTitle>Owner Location Tracking</CardTitle>
+                <CardTitle>Pickup location</CardTitle>
                 <CardDescription>
-                  GPS integration for easy vehicle location and pickup
-                  coordination
+                  GPS pickup point so renters can find the vehicle
                 </CardDescription>
               </CardHeader>
             </Card>
@@ -495,9 +491,11 @@ export default function Home() {
             Ready to Transform Vehicle Rental Business?
           </h2>
           <p className="text-xl mb-8 max-w-2xl mx-auto opacity-90">
-            Join and contribute to simplify rental business owners&lsquo; rental
-            experience with Renta.
+            Browse the fleet, book, and pick up with a QR code.
           </p>
+          <Button asChild size="lg" variant="secondary">
+            <Link href="/demo">Open the demo</Link>
+          </Button>
         </div>
       </section>
     </div>

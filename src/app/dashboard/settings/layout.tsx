@@ -1,4 +1,5 @@
 import { SidebarNav } from "./sidebar-nav";
+import { isAdmin } from "@/lib/roles";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { SidebarTrigger } from "@/components/ui/sidebar";
@@ -12,16 +13,20 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 
-const sidebarNavItems = [
-  {
-    title: "Location",
-    href: "/dashboard/settings",
-  },
-  {
-    title: "Password",
-    href: "/dashboard/settings/password",
-  },
-];
+const profileItem = {
+  title: "Profile",
+  href: "/dashboard/settings/profile",
+};
+
+const passwordItem = {
+  title: "Password",
+  href: "/dashboard/settings/password",
+};
+
+const locationItem = {
+  title: "Pickup location",
+  href: "/dashboard/settings",
+};
 
 interface SettingsLayoutProps {
   children: React.ReactNode;
@@ -35,6 +40,10 @@ export default async function SettingsLayout({
   const user = session?.user;
 
   if (!user) return <span>No current user.</span>;
+
+  const sidebarNavItems = isAdmin(user.roles)
+    ? [locationItem, profileItem, passwordItem]
+    : [profileItem, passwordItem];
 
   return (
     <>

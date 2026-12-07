@@ -1,12 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Download } from "lucide-react";
 import QRCode from "react-qr-code";
 import { Button } from "@/components/ui/button";
 
 const BookingQr = ({ bookingId }: { bookingId: string }) => {
   const [isDownloading, setIsDownloading] = useState(false);
+  const [bookingUrl, setBookingUrl] = useState("");
+
+  useEffect(() => {
+    setBookingUrl(`${window.location.origin}/rentals/booking/${bookingId}`);
+  }, [bookingId]);
 
   const handleDownload = () => {
     setIsDownloading(true);
@@ -72,14 +77,17 @@ const BookingQr = ({ bookingId }: { bookingId: string }) => {
 
   return (
     <div className="flex flex-col items-center justify-center gap-4 max-w-sm">
-      <div className="bg-white p-4 w-full">
-        <QRCode
-          size={256}
-          style={{ height: "auto", maxWidth: "100%", width: "100%" }}
-          value={bookingId || ""}
-          viewBox={`0 0 256 256`}
-          className="qr-code-svg"
-        />
+      <div className="bg-white p-4 w-full" data-booking-url={bookingUrl}>
+        {bookingUrl ? (
+          <QRCode
+            size={256}
+            style={{ height: "auto", maxWidth: "100%", width: "100%" }}
+            value={bookingUrl}
+            viewBox={`0 0 256 256`}
+            className="qr-code-svg"
+          />
+        ) : null}
+        <p className="mt-3 break-all text-center text-xs text-muted-foreground">{bookingUrl}</p>
       </div>
       <Button
         onClick={handleDownload}

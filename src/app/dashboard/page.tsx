@@ -11,10 +11,15 @@ import {
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { getUserStats } from "@/data-access/user";
+import { getAdminDashboardStats } from "@/server/admin-stats";
+import AdminStatsCharts from "@/components/admin-stats-charts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Calendar, Car, Info, TrendingUp } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Metadata } from "next";
+import { isAdmin } from "@/lib/roles";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
   title: "Renta | Dashboard",
@@ -22,8 +27,12 @@ export const metadata: Metadata = {
 
 export default async function Dashboard() {
   const session = await getServerSession(authOptions);
+  const admin = isAdmin(session?.user.roles);
 
-  const userStats = await getUserStats(session?.user.id);
+  const [userStats, adminStats] = await Promise.all([
+    getUserStats(session?.user.id),
+    admin ? getAdminDashboardStats() : Promise.resolve(null),
+  ]);
 
   return (
     <div className="w-full flex flex-col gap-4">
@@ -49,9 +58,13 @@ export default async function Dashboard() {
         <div className="rounded-lg bg-gradient-to-r from-green-50 to-blue-50 p-6">
           <div className="flex md:items-center flex-col md:flex-row gap-2 justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">Hello there!</h1>
+              <h1 className="text-2xl font-bold text-gray-900">
+                Hello{session?.user.firstName ? `, ${session.user.firstName}` : ""}!
+              </h1>
               <p className="text-gray-600 mt-1">
-                Here&lsquo;s what&lsquo;s happening with your products today.
+                {admin
+                  ? "Here is the fleet and every rental on the books."
+                  : "Here are your rentals and account details."}
               </p>
             </div>
           </div>
@@ -67,27 +80,45 @@ export default async function Dashboard() {
 
         {/* Stats Grid */}
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {/* Total Vehicles */}
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Total Vehicles
-              </CardTitle>
-              <Car className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {userStats.totalVehicles}
-              </div>
-              <p className="text-xs text-muted-foreground">Active fleet size</p>
-            </CardContent>
-          </Card>
+          {admin ? (
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">
+                  Total Vehicles
+                </CardTitle>
+                <Car className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">
+                  {userStats.totalVehicles}
+                </div>
+                <p className="text-xs text-muted-foreground">Active fleet size</p>
+              </CardContent>
+            </Card>
+          ) : (
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">
+                  All Rentals
+                </CardTitle>
+                <Car className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">
+                  {userStats.totalBookings}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Every rental on your account
+                </p>
+              </CardContent>
+            </Card>
+          )}
 
           {/* Active Bookings */}
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">
-                Active Bookings
+                {admin ? "Active Bookings" : "Upcoming Rentals"}
               </CardTitle>
               <Calendar className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
@@ -95,7 +126,9 @@ export default async function Dashboard() {
               <div className="text-2xl font-bold">
                 {userStats.totalActiveBookings}
               </div>
-              <p className="text-xs text-muted-foreground">Currently ongoing</p>
+              <p className="text-xs text-muted-foreground">
+                {admin ? "Currently ongoing" : "Pending or confirmed"}
+              </p>
             </CardContent>
           </Card>
 
@@ -103,7 +136,7 @@ export default async function Dashboard() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">
-                Completed Bookings
+                {admin ? "Completed Bookings" : "Completed Rentals"}
               </CardTitle>
               <TrendingUp className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
@@ -115,6 +148,12 @@ export default async function Dashboard() {
             </CardContent>
           </Card>
         </div>
+
+        {adminStats ? <AdminStatsCharts stats={adminStats} /> : (
+          <Button asChild className="w-fit">
+            <Link href="/dashboard/bookings">View rental history</Link>
+          </Button>
+        )}
       </div>
     </div>
   );

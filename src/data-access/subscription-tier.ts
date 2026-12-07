@@ -1,8 +1,9 @@
+import { apiUrl } from "@/lib/api-url";
 import { SubscriptionTier } from "@/types/subscription-tier.type";
 
 export const getSubscriptionTiers = async (): Promise<SubscriptionTier[]> => {
   const res = await fetch(
-    `${process.env.NEXT_PUBLIC_API_URL}/SubscriptionTier`
+    apiUrl("/SubscriptionTier")
   );
 
   if (!res.ok) {
@@ -16,7 +17,7 @@ export const getSubscriptionTierById = async (
   id: string
 ): Promise<SubscriptionTier> => {
   const res = await fetch(
-    `${process.env.NEXT_PUBLIC_API_URL}/SubscriptionTier/${id}`
+    apiUrl(`/SubscriptionTier/${id}`)
   );
 
   if (!res.ok) {
@@ -30,7 +31,7 @@ export const createSubscriptionTier = async (
   subscriptionTierData: Omit<SubscriptionTier, "id">
 ): Promise<SubscriptionTier> => {
   const res = await fetch(
-    `${process.env.NEXT_PUBLIC_API_URL}/SubscriptionTier`,
+    apiUrl("/SubscriptionTier"),
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },

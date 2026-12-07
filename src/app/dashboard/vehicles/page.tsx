@@ -17,6 +17,7 @@ import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import VehicleCard from "@/components/vehicle-card";
 import { Metadata } from "next";
+import { isAdmin } from "@/lib/roles";
 
 export const metadata: Metadata = {
   title: "Renta | My Vehicles",
@@ -27,6 +28,10 @@ export default async function VehiclesPage() {
 
   if (!session || !session.user.id) {
     redirect("/login");
+  }
+
+  if (!isAdmin(session.user.roles)) {
+    redirect("/dashboard");
   }
 
   const vehicles = await getVehiclesByUserId(session?.user.id);

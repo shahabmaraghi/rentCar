@@ -1,6 +1,6 @@
 "use client";
 
-import { Palette, User2 } from "lucide-react";
+import { Palette } from "lucide-react";
 import {
   Card,
   CardContent,
@@ -11,38 +11,30 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
-import { getVehicleTypeMeta, VehicleWithOwner } from "@/types/vehicle.type";
+import { getVehicleTypeMeta, VehicleListing } from "@/types/vehicle.type";
 import VehiclePublicCardDrawer from "./vehicle-card-drawer";
 
-const defaultVehicle: VehicleWithOwner = {
+const defaultVehicle: VehicleListing = {
   id: "v_default",
   modelName: "Sample Sedan",
   type: 1,
   color: "Gray",
   plateNumber: "ABC-1234",
   description: "A sample vehicle card. Replace with real data.",
-  ownerId: "owner_default",
+  ownerId: "admin",
   createdAt: new Date(),
   imagePreSignedUrl: null,
   vehicleBookingRecords: [],
-  ownerName: { firstName: "Casey", lastName: "Morgan" },
+  businessCoordinates: null,
 };
-
-export function initials(first: string, last: string) {
-  return `${(first?.[0] ?? "").toUpperCase()}${(
-    last?.[0] ?? ""
-  ).toUpperCase()}`;
-}
 
 export default function VehiclePublicCard({
   vehicle = defaultVehicle,
 }: {
-  vehicle?: VehicleWithOwner;
+  vehicle?: VehicleListing;
 }) {
   //   const { toast } = useToast();
   const meta = getVehicleTypeMeta(vehicle.type);
-
-  const ownerFull = `${vehicle.ownerName.firstName} ${vehicle.ownerName.lastName}`;
 
   const imageSrc =
     vehicle.imagePreSignedUrl ||
@@ -96,15 +88,7 @@ export default function VehiclePublicCard({
         </div>
       </CardContent>
 
-      <CardFooter className="mt-auto flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <div className="min-w-0">
-            <div className="flex items-center gap-1 text-sm">
-              <User2 className="h-4 w-4 text-muted-foreground" />
-              <span className="line-clamp-1">{ownerFull}</span>
-            </div>
-          </div>
-        </div>
+      <CardFooter className="mt-auto flex items-center justify-end gap-3">
         <VehiclePublicCardDrawer vehicle={vehicle} />
       </CardFooter>
     </Card>

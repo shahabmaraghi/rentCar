@@ -18,7 +18,9 @@ declare module "next-auth" {
       token?: string;
       firstName?: string;
       lastName?: string;
+      phoneNumber?: string | null;
       businessCoordinatesString?: string;
+      uaePass?: boolean;
       accessToken?: string;
     } & DefaultSession["user"];
     accessToken?: string;

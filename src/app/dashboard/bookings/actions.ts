@@ -11,6 +11,7 @@ export const updateBookingStatusAction = actionClient
     const res = await updateBookingStatus(parsedInput.id, parsedInput.status);
 
     revalidatePath("/dashboard/bookings");
+    revalidatePath("/dashboard");
 
     return res;
   });

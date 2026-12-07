@@ -1,6 +1,8 @@
+import { apiUrl } from "@/lib/api-url";
+
 export const addRole = async (role: string) => {
   const res = await fetch(
-    `${process.env.NEXT_PUBLIC_API_URL}/Account/roles/add`,
+    apiUrl("/Account/roles/add"),
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -17,7 +19,7 @@ export const addRole = async (role: string) => {
 
 export const addRoleToUser = async (role: string, userId: string) => {
   const res = await fetch(
-    `${process.env.NEXT_PUBLIC_API_URL}/Account/roles/add-to-user`,
+    apiUrl("/Account/roles/add-to-user"),
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },

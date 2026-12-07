@@ -1,0 +1,227 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                        String    @id
+  userName                  String?
+  normalizedUserName        String?
+  email                     String?   @unique
+  normalizedEmail           String?   @unique
+  emailConfirmed            Boolean   @default(false)
+  passwordHash              String?
+  securityStamp             String?
+  concurrencyStamp          String?
+  phoneNumber               String?
+  uaePassUuid               String?   @unique
+  uaePassUserType           String?
+  phoneNumberConfirmed      Boolean   @default(false)
+  twoFactorEnabled          Boolean   @default(false)
+  lockoutEnd                DateTime?
+  lockoutEnabled            Boolean   @default(true)
+  accessFailedCount         Int       @default(0)
+  businessCoordinatesString String    @default("")
+  firstName                 String    @default("")
+  lastName                  String    @default("")
+  businessName              String    @default("")
+
+  roles         UserRole[]
+  bookings      Booking[] @relation("FleetBookings")
+  rentals       Booking[] @relation("RenterBookings")
+  vehicles      Vehicle[]
+  subscriptions Subscription[]
+  invoices      Invoice[]
+}
+
+model Role {
+  id             String     @id
+  name           String     @unique
+  normalizedName String     @unique
+  users          UserRole[]
+}
+
+model UserRole {
+  userId String
+  roleId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+}
+
+model Vehicle {
+  id          String   @id
+  modelName   String
+  type        Int
+  color       String
+  plateNumber String
+  description String   @default("")
+  dailyRateAed Float    @default(180)
+  depositAed   Float    @default(1000)
+  ownerId     String
+  tarsVehicleDid String?
+  createdAt   DateTime @default(now())
+  owner       User     @relation(fields: [ownerId], references: [id])
+  bookings    Booking[]
+  images      VehicleImage[]
+}
+
+model VehicleImage {
+  id           String  @id
+  s3BucketName String
+  s3ObjectKey  String
+  vehicleId    String
+  vehicle      Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+}
+
+model Booking {
+  id          String   @id
+  startTime   DateTime
+  endTime     DateTime
+  bookerName  String
+  bookerEmail String   @default("")
+  bookerPhone String   @default("")
+  userId      String
+  renterId    String?
+  vehicleId   String
+  status      Int      @default(0)
+  tarsContractDid String?
+  createdAt   DateTime @default(now())
+  user        User     @relation("FleetBookings", fields: [userId], references: [id])
+  renter      User?    @relation("RenterBookings", fields: [renterId], references: [id])
+  vehicle     Vehicle  @relation(fields: [vehicleId], references: [id])
+  invoice     Invoice?
+  contract    RentalContract?
+}
+
+model RentalContract {
+  id               String    @id
+  bookingId        String    @unique
+  status           String    @default("draft")
+  signerProcessId  String?
+  documentId       String?
+  documentUrl      String?
+  signingToken     String?
+  failureReason    String?
+  signedAt         DateTime?
+  createdAt        DateTime  @default(now())
+  booking          Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+}
+
+model UaePassTicket {
+  id        String   @id
+  userId    String
+  nextUrl   String   @default("/dashboard")
+  expiresAt DateTime
+}
+
+model Invoice {
+  id          String    @id
+  number      String    @unique
+  bookingId   String    @unique
+  renterId    String?
+  currency    String    @default("AED")
+  status      String    @default("issued")
+  issuedAt    DateTime  @default(now())
+  dueAt       DateTime
+  subtotalAed Float
+  vatAed      Float
+  depositAed  Float
+  totalAed    Float
+  paidAed     Float     @default(0)
+  notes       String    @default("")
+  booking     Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  renter      User?     @relation(fields: [renterId], references: [id])
+  lines       InvoiceLine[]
+  payments    RentalPayment[]
+  deposit     SecurityDeposit?
+}
+
+model InvoiceLine {
+  id          String  @id
+  invoiceId   String
+  kind        String
+  description String
+  quantity    Float
+  unitAed     Float
+  amountAed   Float
+  taxable     Boolean @default(false)
+  invoice     Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+}
+
+model RentalPayment {
+  id        String   @id
+  invoiceId String
+  amountAed Float
+  method    String
+  status    String   @default("completed")
+  provider  String   @default("manual")
+  reference String   @default("")
+  note      String   @default("")
+  paidAt    DateTime @default(now())
+  invoice   Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  refunds   Refund[]
+}
+
+model SecurityDeposit {
+  id         String    @id
+  invoiceId  String    @unique
+  amountAed  Float
+  status     String    @default("pending")
+  heldAt     DateTime?
+  releasedAt DateTime?
+  invoice    Invoice   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+}
+
+model Refund {
+  id        String        @id
+  paymentId String
+  amountAed Float
+  reason    String
+  status    String        @default("completed")
+  createdAt DateTime      @default(now())
+  payment   RentalPayment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+}
+
+model MediumType {
+  id       Int       @id @default(autoincrement())
+  name     String
+  payments Payment[]
+}
+
+model Payment {
+  id               String        @id
+  mediumTypeId     Int
+  providerName     String        @default("")
+  amount           Float
+  receiptImageLink String        @default("")
+  transactionId    String        @default("")
+  mediumType       MediumType    @relation(fields: [mediumTypeId], references: [id])
+  subscription     Subscription?
+}
+
+model SubscriptionTier {
+  id              Int            @id @default(autoincrement())
+  tierName        String
+  tierDescription String
+  price           Float
+  subscriptions   Subscription[]
+}
+
+model Subscription {
+  id                 String            @id
+  startTime          DateTime?
+  endTime            DateTime?
+  userId             String
+  paymentId          String?           @unique
+  subscriptionTierId Int
+  isVerified         Boolean           @default(false)
+  user               User              @relation(fields: [userId], references: [id])
+  paymentDetails     Payment?          @relation(fields: [paymentId], references: [id])
+  subscriptionTier   SubscriptionTier  @relation(fields: [subscriptionTierId], references: [id])
+}

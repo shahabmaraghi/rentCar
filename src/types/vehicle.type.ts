@@ -10,15 +10,13 @@ export interface Vehicle {
   description: string;
   ownerId: string;
   createdAt: Date;
+  dailyRateAed?: number;
+  depositAed?: number;
   imagePreSignedUrl?: string | null;
   vehicleBookingRecords: Booking[];
 }
 
-export interface VehicleWithOwner extends Vehicle {
-  ownerName: {
-    firstName: string;
-    lastName: string;
-  };
+export interface VehicleListing extends Vehicle {
   businessCoordinates?: string | null;
 }
 

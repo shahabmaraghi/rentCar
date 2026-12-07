@@ -26,6 +26,7 @@ export function NavUser({
     name: string;
     email: string | undefined;
     avatar: string;
+    uaePass?: boolean;
   };
 }) {
   // const { isMobile } = useSidebar();
@@ -60,7 +61,14 @@ export function NavUser({
             sideOffset={4}
           >
             <DropdownMenuItem
-              onClick={() => signOut()}
+              onClick={async () => {
+                if (user.uaePass) {
+                  await signOut({ redirect: false });
+                  window.location.href = "/api/uaepass/logout";
+                  return;
+                }
+                signOut();
+              }}
               className="cursor-pointer"
             >
               <LogOut />

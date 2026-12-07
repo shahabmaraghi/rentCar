@@ -1,3 +1,4 @@
+import { apiUrl } from "@/lib/api-url";
 import { authOptions } from "@/lib/auth";
 import { ActionError } from "@/lib/safe-action";
 import { userLoginSchema, userRegistrationSchema } from "@/schemas/user.schema";
@@ -13,7 +14,7 @@ import z from "zod";
 export const loginUser = async (
   userData: z.infer<typeof userLoginSchema>
 ): Promise<UserLoginResponse> => {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/Auth/login`, {
+  const res = await fetch(apiUrl("/auth/login"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(userData),
@@ -32,7 +33,7 @@ export const loginUser = async (
 export const registerUser = async (
   userData: z.infer<typeof userRegistrationSchema>
 ): Promise<void> => {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/Auth/register`, {
+  const res = await fetch(apiUrl("/auth/register"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(userData),
@@ -54,7 +55,7 @@ export const getAllUsers = async (): Promise<User[]> => {
     throw new Error("Unauthorized: No session or access token found");
   }
 
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/User`, {
+  const res = await fetch(apiUrl("/User"), {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
@@ -71,6 +72,34 @@ export const getAllUsers = async (): Promise<User[]> => {
   return data;
 };
 
+export const updateProfile = async (data: {
+  firstName: string;
+  lastName: string;
+  phoneNumber: string;
+}): Promise<{ ok: boolean }> => {
+  const session = await getServerSession(authOptions);
+
+  if (!session || !session.user?.token || !session.user.id) {
+    throw new Error("Unauthorized: No session or access token found");
+  }
+
+  const res = await fetch(apiUrl(`/User/${session.user.id}/profile`), {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${session.user.token}`,
+    },
+    body: JSON.stringify(data),
+  });
+
+  if (!res.ok) {
+    const errorText = await res.text();
+    throw new Error(errorText || "Failed to update profile");
+  }
+
+  return { ok: true };
+};
+
 export const updateBusinessCoordinates = async (
   businessCoordinatesString: string
 ): Promise<{ ok: boolean }> => {
@@ -81,7 +110,7 @@ export const updateBusinessCoordinates = async (
   }
 
   const res = await fetch(
-    `${process.env.NEXT_PUBLIC_API_URL}/User/${session.user.id}/update-business-coordinates`,
+    apiUrl(`/User/${session.user.id}/update-business-coordinates`),
     {
       method: "PATCH",
       headers: {
@@ -111,7 +140,7 @@ export const getUserStats = async (
   }
 
   const res = await fetch(
-    `${process.env.NEXT_PUBLIC_API_URL}/User/${userId}/stats`,
+    apiUrl(`/User/${userId}/stats`),
     {
       method: "GET",
       headers: {
@@ -139,7 +168,7 @@ export const updateUserPassword = async (
   }
 
   const res = await fetch(
-    `${process.env.NEXT_PUBLIC_API_URL}/User/${data.userId}/update-password`,
+    apiUrl(`/User/${data.userId}/update-password`),
     {
       method: "PATCH",
       headers: {
