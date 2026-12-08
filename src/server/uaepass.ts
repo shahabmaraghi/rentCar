@@ -5,6 +5,7 @@ import { prisma } from "@/server/db";
 import { ApiError } from "@/server/http";
 import { signToken } from "@/server/jwt";
 import { safeCallbackUrl } from "@/lib/roles";
+import type { Roles } from "@/types/user.type";
 
 export const UAE_PASS_INELIGIBLE =
   "You are not eligible to access this service. Your account is either not upgraded or you have a visitor account. Please contact UAE PASS to access the services.";
@@ -127,12 +128,16 @@ export async function fetchUserInfo(accessToken: string): Promise<UaePassProfile
   return body as UaePassProfile;
 }
 
-async function rolesFor(userId: string) {
+function isKnownRole(name: string): name is Roles {
+  return name === "User" || name === "Admin";
+}
+
+async function rolesFor(userId: string): Promise<Roles[]> {
   const links = await prisma.userRole.findMany({
     where: { userId },
     include: { role: true },
   });
-  return links.map((link) => link.role.name);
+  return links.map((link) => link.role.name).filter(isKnownRole);
 }
 
 export async function upsertUaePassUser(profile: UaePassProfile) {
