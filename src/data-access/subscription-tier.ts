@@ -3,7 +3,7 @@ import { SubscriptionTier } from "@/types/subscription-tier.type";
 
 export const getSubscriptionTiers = async (): Promise<SubscriptionTier[]> => {
   const res = await fetch(
-    apiUrl("/SubscriptionTier")
+    await apiUrl("/SubscriptionTier")
   );
 
   if (!res.ok) {
@@ -17,7 +17,7 @@ export const getSubscriptionTierById = async (
   id: string
 ): Promise<SubscriptionTier> => {
   const res = await fetch(
-    apiUrl(`/SubscriptionTier/${id}`)
+    await apiUrl(`/SubscriptionTier/${id}`)
   );
 
   if (!res.ok) {
@@ -31,7 +31,7 @@ export const createSubscriptionTier = async (
   subscriptionTierData: Omit<SubscriptionTier, "id">
 ): Promise<SubscriptionTier> => {
   const res = await fetch(
-    apiUrl("/SubscriptionTier"),
+    await apiUrl("/SubscriptionTier"),
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },

@@ -1,4 +1,5 @@
 import { createRequire } from "node:module";
+import { copyFile, mkdir } from "fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PrismaClient } from "@prisma/client";
@@ -407,27 +408,43 @@ async function main() {
 
     if (!imageFile) continue;
 
-    const uploaded = await cloudinary.uploader.upload(
-      path.join(imageDir, imageFile),
-      {
-        folder: `renta/vehicles/${vehicle.id}`,
-        public_id: "photo",
-        overwrite: true,
-        resource_type: "image",
-      }
+    const hasCloudinary = Boolean(
+      process.env.CLOUDINARY_CLOUD_NAME &&
+        process.env.CLOUDINARY_API_KEY &&
+        process.env.CLOUDINARY_API_SECRET
     );
+    let bucket = "local";
+    let objectKey = `uploads/vehicles/${imageFile}`;
+
+    if (hasCloudinary) {
+      const uploaded = await cloudinary.uploader.upload(
+        path.join(imageDir, imageFile),
+        {
+          folder: `renta/vehicles/${vehicle.id}`,
+          public_id: "photo",
+          overwrite: true,
+          resource_type: "image",
+        }
+      );
+      bucket = "cloudinary";
+      objectKey = uploaded.public_id;
+    } else {
+      const publicDir = path.join(process.cwd(), "public", "uploads", "vehicles");
+      await mkdir(publicDir, { recursive: true });
+      await copyFile(path.join(imageDir, imageFile), path.join(publicDir, imageFile));
+    }
 
     await prisma.vehicleImage.deleteMany({ where: { vehicleId: vehicle.id } });
     await prisma.vehicleImage.create({
       data: {
         id: crypto.randomUUID(),
-        s3BucketName: "cloudinary",
-        s3ObjectKey: uploaded.public_id,
+        s3BucketName: bucket,
+        s3ObjectKey: objectKey,
         vehicleId: vehicle.id,
       },
     });
 
-    console.log(`image ${vehicle.modelName} -> ${uploaded.secure_url}`);
+    console.log(`image ${vehicle.modelName} -> ${bucket === "local" ? `/${objectKey}` : objectKey}`);
   }
 
   for (const booking of bookings) {

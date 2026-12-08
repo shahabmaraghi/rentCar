@@ -2,7 +2,7 @@ import { apiUrl } from "@/lib/api-url";
 
 export const addRole = async (role: string) => {
   const res = await fetch(
-    apiUrl("/Account/roles/add"),
+    await apiUrl("/Account/roles/add"),
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -19,7 +19,7 @@ export const addRole = async (role: string) => {
 
 export const addRoleToUser = async (role: string, userId: string) => {
   const res = await fetch(
-    apiUrl("/Account/roles/add-to-user"),
+    await apiUrl("/Account/roles/add-to-user"),
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },

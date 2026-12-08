@@ -14,7 +14,7 @@ import z from "zod";
 export const loginUser = async (
   userData: z.infer<typeof userLoginSchema>
 ): Promise<UserLoginResponse> => {
-  const res = await fetch(apiUrl("/auth/login"), {
+  const res = await fetch(await apiUrl("/auth/login"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(userData),
@@ -33,7 +33,7 @@ export const loginUser = async (
 export const registerUser = async (
   userData: z.infer<typeof userRegistrationSchema>
 ): Promise<void> => {
-  const res = await fetch(apiUrl("/auth/register"), {
+  const res = await fetch(await apiUrl("/auth/register"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(userData),
@@ -55,7 +55,7 @@ export const getAllUsers = async (): Promise<User[]> => {
     throw new Error("Unauthorized: No session or access token found");
   }
 
-  const res = await fetch(apiUrl("/User"), {
+  const res = await fetch(await apiUrl("/User"), {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
@@ -83,7 +83,7 @@ export const updateProfile = async (data: {
     throw new Error("Unauthorized: No session or access token found");
   }
 
-  const res = await fetch(apiUrl(`/User/${session.user.id}/profile`), {
+  const res = await fetch(await apiUrl(`/User/${session.user.id}/profile`), {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
@@ -110,7 +110,7 @@ export const updateBusinessCoordinates = async (
   }
 
   const res = await fetch(
-    apiUrl(`/User/${session.user.id}/update-business-coordinates`),
+    await apiUrl(`/User/${session.user.id}/update-business-coordinates`),
     {
       method: "PATCH",
       headers: {
@@ -140,7 +140,7 @@ export const getUserStats = async (
   }
 
   const res = await fetch(
-    apiUrl(`/User/${userId}/stats`),
+    await apiUrl(`/User/${userId}/stats`),
     {
       method: "GET",
       headers: {
@@ -168,7 +168,7 @@ export const updateUserPassword = async (
   }
 
   const res = await fetch(
-    apiUrl(`/User/${data.userId}/update-password`),
+    await apiUrl(`/User/${data.userId}/update-password`),
     {
       method: "PATCH",
       headers: {

@@ -2,7 +2,7 @@ import { apiUrl } from "@/lib/api-url";
 import { Subscription } from "@/types/subscription.type";
 
 export const getAllSubscriptions = async (): Promise<Subscription[]> => {
-  const res = await fetch(apiUrl("/Subscription"));
+  const res = await fetch(await apiUrl("/Subscription"));
 
   if (!res.ok) {
     throw new Error("Failed to fetch subscriptions");
@@ -15,7 +15,7 @@ export const getSubscriptionById = async (
   id: string
 ): Promise<Subscription> => {
   const res = await fetch(
-    apiUrl(`/Subscription/${id}`)
+    await apiUrl(`/Subscription/${id}`)
   );
 
   if (!res.ok) {
@@ -28,7 +28,7 @@ export const getSubscriptionById = async (
 export const createSubscription = async (
   subscriptionData: Subscription
 ): Promise<Subscription> => {
-  const res = await fetch(apiUrl("/Subscription"), {
+  const res = await fetch(await apiUrl("/Subscription"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(subscriptionData),
@@ -45,7 +45,7 @@ export const getSubscriptionsByUserId = async (
   userId: string
 ): Promise<Subscription[]> => {
   const res = await fetch(
-    apiUrl(`/Subscription/user/${userId}`)
+    await apiUrl(`/Subscription/user/${userId}`)
   );
 
   if (!res.ok) {
@@ -59,7 +59,7 @@ export const getLatestSubscriptionByUserId = async (
   userId: string
 ): Promise<Subscription> => {
   const res = await fetch(
-    apiUrl(`/Subscription/user/${userId}/latest`)
+    await apiUrl(`/Subscription/user/${userId}/latest`)
   );
 
   if (!res.ok) {
