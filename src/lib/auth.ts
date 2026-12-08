@@ -1,10 +1,11 @@
 import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { loginUser } from "@/data-access/user";
+import { authSecret } from "@/lib/auth-secret";
 import { consumeUaePassTicket } from "@/server/uaepass";
 
 export const authOptions: NextAuthOptions = {
-  secret: process.env.NEXTAUTH_SECRET,
+  secret: authSecret(),
   session: {
     strategy: "jwt",
   },

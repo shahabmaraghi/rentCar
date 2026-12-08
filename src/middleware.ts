@@ -1,5 +1,6 @@
 import { getToken } from "next-auth/jwt";
 import { NextRequest, NextResponse } from "next/server";
+import { authSecret } from "@/lib/auth-secret";
 import { isAdmin, safeCallbackUrl } from "@/lib/roles";
 
 export async function middleware(request: NextRequest) {
@@ -15,7 +16,7 @@ export async function middleware(request: NextRequest) {
 
   const token = await getToken({
     req: request,
-    secret: process.env.NEXTAUTH_SECRET,
+    secret: authSecret(),
   });
 
   // If the user is not authenticated

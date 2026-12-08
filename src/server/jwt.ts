@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
+import { authSecret } from "@/lib/auth-secret";
 
-const secret = process.env.JWT_SECRET || "renta-dev-jwt-secret";
+const secret = process.env.JWT_SECRET || authSecret();
 const issuer = process.env.JWT_ISSUER || "renta";
 const audience = process.env.JWT_AUDIENCE || "renta";
 
