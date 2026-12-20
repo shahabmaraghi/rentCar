@@ -48,6 +48,28 @@ export const authOptions: NextAuthOptions = {
         return consumeUaePassTicket(credentials.ticket);
       },
     }),
+    CredentialsProvider({
+      id: "superadmin",
+      name: "superadmin",
+      credentials: {
+        email: { label: "Email", type: "email" },
+        password: { label: "Password", type: "password" },
+      },
+      async authorize(credentials) {
+        if (!credentials?.email || !credentials?.password) return null;
+
+        const existingUser = await loginUser({
+          email: credentials.email,
+          password: credentials.password,
+        });
+
+        if (!existingUser?.roles?.includes("SuperAdmin")) {
+          throw new Error("This account cannot access the superadmin panel.");
+        }
+
+        return existingUser;
+      },
+    }),
   ],
   callbacks: {
     jwt: async ({ user, token, trigger, session }) => {

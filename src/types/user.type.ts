@@ -2,7 +2,7 @@ import { Booking } from "./booking.type";
 import { Subscription } from "./subscription.type";
 import { Vehicle } from "./vehicle.type";
 
-export type Roles = "User" | "Admin";
+export type Roles = "User" | "Admin" | "SuperAdmin";
 
 export interface User {
   id: string;

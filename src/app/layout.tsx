@@ -4,6 +4,7 @@ import "@/styles/globals.css";
 import { ThemeProvider } from "@/providers/theme-provider";
 import { AuthProvider } from "@/providers/session-provider";
 import { Toaster } from "@/components/ui/sonner";
+import { getLandingPageContent } from "@/lib/cms";
 
 const outfit = Outfit({
   variable: "--font-outfit",
@@ -11,11 +12,13 @@ const outfit = Outfit({
   weight: ["100", "200", "300", "400", "500", "600", "700", "800", "900"],
 });
 
-export const metadata: Metadata = {
-  title: "Renta | Book, Scan, and Drive. It's that simple.",
-  description:
-    "Experience seamless vehicle rentals with Renta. Explore our diverse rental businesses partners, book online, and enjoy hassle-free service tailored to your needs.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const content = await getLandingPageContent();
+  return {
+    title: content.seo.title,
+    description: content.seo.description,
+  };
+}
 
 export default async function RootLayout({
   children,

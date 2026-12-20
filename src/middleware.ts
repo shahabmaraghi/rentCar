@@ -1,7 +1,7 @@
 import { getToken } from "next-auth/jwt";
 import { NextRequest, NextResponse } from "next/server";
 import { authSecret } from "@/lib/auth-secret";
-import { isAdmin, safeCallbackUrl } from "@/lib/roles";
+import { isAdmin, isSuperAdmin, safeCallbackUrl } from "@/lib/roles";
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -25,11 +25,35 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(new URL("/login", request.url));
     }
 
+    if (pathname.startsWith("/superadmin") && pathname !== "/superadmin/login") {
+      const loginUrl = new URL("/superadmin/login", request.url);
+      loginUrl.searchParams.set("callbackUrl", pathname);
+      return NextResponse.redirect(loginUrl);
+    }
+
     return NextResponse.next();
   }
 
   const roles = (token as { roles?: unknown }).roles;
   const admin = isAdmin(roles);
+  const superAdmin = isSuperAdmin(roles);
+
+  if (pathname.startsWith("/superadmin")) {
+    if (pathname === "/superadmin/login") {
+      if (superAdmin) {
+        return NextResponse.redirect(new URL("/superadmin", request.url));
+      }
+      return NextResponse.next();
+    }
+
+    if (!superAdmin) {
+      const loginUrl = new URL("/superadmin/login", request.url);
+      loginUrl.searchParams.set("callbackUrl", pathname);
+      return NextResponse.redirect(loginUrl);
+    }
+
+    return NextResponse.next();
+  }
 
   if (pathname.startsWith("/dashboard/vehicles") && !admin) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
@@ -63,5 +87,6 @@ export const config = {
      */
     "/((?!api|_next|_vercel|static|favicon.ico|sitemap.xml).*)",
     "/dashboard/:path*",
+    "/superadmin/:path*",
   ],
 };

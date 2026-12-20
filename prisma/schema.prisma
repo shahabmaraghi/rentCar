@@ -225,3 +225,32 @@ model Subscription {
   paymentDetails     Payment?          @relation(fields: [paymentId], references: [id])
   subscriptionTier   SubscriptionTier  @relation(fields: [subscriptionTierId], references: [id])
 }
+
+model CmsLandingPage {
+  id        String   @id @default("home")
+  content   String
+  updatedAt DateTime @updatedAt
+}
+
+model BlogPost {
+  id              String    @id
+  title           String
+  slug            String    @unique
+  excerpt         String    @default("")
+  content         String    @default("")
+  coverImageUrl   String    @default("")
+  coverImageAlt   String    @default("")
+  status          String    @default("draft")
+  featured        Boolean   @default(false)
+  category        String    @default("")
+  tags            String    @default("")
+  authorName      String    @default("")
+  metaTitle       String    @default("")
+  metaDescription String    @default("")
+  metaKeywords    String    @default("")
+  ogImageUrl      String    @default("")
+  canonicalUrl    String    @default("")
+  publishedAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}

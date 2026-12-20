@@ -1,0 +1,182 @@
+{
+  "branding": {
+    "siteName": "Renta",
+    "logoUrl": "/logos/renta-logo.svg",
+    "tagline": "Book, Scan, and Drive. It's that simple."
+  },
+  "seo": {
+    "title": "Renta | Book, Scan, and Drive. It's that simple.",
+    "description": "Experience seamless vehicle rentals with Renta. Explore our diverse rental businesses partners, book online, and enjoy hassle-free service tailored to your needs."
+  },
+  "header": {
+    "demoLabel": "Demo",
+    "featuresLabel": "Features",
+    "howItWorksLabel": "How it Works",
+    "openSourceLabel": "Open Source",
+    "blogLabel": "Blog",
+    "signInLabel": "Sign In",
+    "createAccountLabel": "Create account",
+    "dashboardLabel": "My Dashboard"
+  },
+  "hero": {
+    "badge": "🚀 Revolutionizing Vehicle Rentals",
+    "title": "Book, Scan, Drive",
+    "subtitle": "The simplest way to rent a vehicle. Browse the fleet, book instantly, and pick up with a QR code.",
+    "primaryCtaLabel": "Demo",
+    "primaryCtaHref": "/demo",
+    "secondaryCtaLabel": "Create an account",
+    "secondaryCtaHref": "/register",
+    "steps": [
+      {
+        "title": "Book Online",
+        "description": "Find and reserve your perfect vehicle"
+      },
+      {
+        "title": "Get QR Code",
+        "description": "Receive instant booking confirmation"
+      },
+      {
+        "title": "Drive Away",
+        "description": "Staff scans, you're ready to go!"
+      }
+    ]
+  },
+  "howItWorks": {
+    "title": "How Renta Works",
+    "subtitle": "Book a vehicle and pick it up with a QR code",
+    "rentersTitle": "For Renters",
+    "rentersSteps": [
+      {
+        "title": "Browse & Book",
+        "description": "Find the perfect vehicle, check availability, and book instantly with just a few clicks."
+      },
+      {
+        "title": "Receive QR Code",
+        "description": "Get your unique QR code confirmation immediately after booking. No waiting, no paperwork."
+      },
+      {
+        "title": "Quick Pickup",
+        "description": "Visit the pickup point, show your QR code, and drive away."
+      }
+    ],
+    "pickupTitle": "At pickup",
+    "pickupSteps": [
+      {
+        "title": "Arrive at pickup",
+        "description": "The fleet is managed in one place. Come to the pickup point shown on the vehicle."
+      },
+      {
+        "title": "Show your QR code",
+        "description": "Your booking stays on your account, and the confirmation is ready to show at pickup."
+      },
+      {
+        "title": "Drive away",
+        "description": "Staff scans the QR code to confirm the booking, then you can leave with the vehicle."
+      }
+    ]
+  },
+  "features": {
+    "title": "Powerful Features",
+    "subtitle": "Everything you need to manage vehicle rentals efficiently",
+    "items": [
+      {
+        "icon": "qr",
+        "title": "QR Code Technology",
+        "description": "Instant booking confirmation and seamless pickup process with secure QR codes"
+      },
+      {
+        "icon": "chart",
+        "title": "Admin dashboard",
+        "description": "Comprehensive analytics, booking management, and revenue tracking in one place"
+      },
+      {
+        "icon": "rocket",
+        "title": "Open Source",
+        "description": "Fully transparent and community-driven. Contribute, customize, and deploy your own rental platform with our open source codebase."
+      },
+      {
+        "icon": "map",
+        "title": "Pickup location",
+        "description": "GPS pickup point so renters can find the vehicle"
+      }
+    ]
+  },
+  "benefits": {
+    "title": "Why Use Renta?",
+    "items": [
+      {
+        "title": "No Paperwork Hassle",
+        "description": "Skip the lengthy forms and documentation. Our QR code system eliminates paperwork entirely."
+      },
+      {
+        "title": "Instant Confirmation",
+        "description": "Get immediate booking confirmation and start your rental process within minutes."
+      }
+    ],
+    "communityTitle": "🚀 Join the Renta Community",
+    "communitySubtitle": "Book, Scan, and Drive - It's that Simple."
+  },
+  "openSource": {
+    "title": "100% Open Source",
+    "subtitle": "Renta is free and open source. Access the codebase, deploy your own instance, or contribute to the project and help shape the future of vehicle rentals.",
+    "cards": [
+      {
+        "highlighted": false,
+        "badge": "",
+        "title": "Get the Code",
+        "price": "Free Forever",
+        "description": "Clone, self-host, and customize for your needs.",
+        "items": [
+          "MIT Licensed",
+          "No vendor lock-in",
+          "Full feature access",
+          "Community support"
+        ],
+        "links": [
+          {
+            "label": "Renta Frontend on GitHub",
+            "href": "https://github.com/raishudesu/renta-frontend"
+          },
+          {
+            "label": "Renta Backend on GitHub",
+            "href": "https://github.com/raishudesu/renta-backend"
+          }
+        ]
+      },
+      {
+        "highlighted": true,
+        "badge": "Contribute",
+        "title": "Join Development",
+        "price": "Community Driven",
+        "description": "Help improve Renta and shape its roadmap.",
+        "items": [
+          "Open issues & discussions",
+          "Submit pull requests",
+          "Feature suggestions welcome",
+          "Contributor recognition"
+        ],
+        "links": [
+          {
+            "label": "Visit Developer",
+            "href": "https://github.com/raishudesu"
+          }
+        ]
+      }
+    ]
+  },
+  "cta": {
+    "title": "Ready to Transform Vehicle Rental Business?",
+    "subtitle": "Browse the fleet, book, and pick up with a QR code.",
+    "buttonLabel": "Open the demo",
+    "buttonHref": "/demo"
+  },
+  "footer": {
+    "description": "Simplifying vehicle rentals with innovative QR code technology.",
+    "tagline": "Book, Scan, Drive - It's that simple.",
+    "productTitle": "Product",
+    "supportTitle": "Support",
+    "supportLinkLabel": "Visit Developer Github",
+    "supportLinkHref": "https://github.com/raishudesu",
+    "copyright": "© 2025 Renta"
+  }
+}

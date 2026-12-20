@@ -17,6 +17,7 @@ import { NavUser } from "./nav-user";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { isAdmin } from "@/lib/roles";
+import { getLandingPageContent } from "@/lib/cms";
 
 // Menu items.
 const items = [
@@ -49,6 +50,7 @@ const items = [
 
 export async function AppSidebar() {
   const session = await getServerSession(authOptions);
+  const content = await getLandingPageContent();
   const admin = isAdmin(session?.user.roles);
   const menu = admin
     ? items
@@ -73,7 +75,10 @@ export async function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
-        <SidebarTopLogo />
+        <SidebarTopLogo
+          logoUrl={content.branding.logoUrl}
+          siteName={content.branding.siteName}
+        />
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>

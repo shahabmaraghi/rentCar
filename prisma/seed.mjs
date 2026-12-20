@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { copyFile, mkdir } from "fs/promises";
+import { copyFile, mkdir, readFile } from "fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PrismaClient } from "@prisma/client";
@@ -311,6 +311,7 @@ async function upsertUser({ id, email, password, firstName, lastName, businessNa
 async function main() {
   const userRole = await upsertRole("User");
   const adminRole = await upsertRole("Admin");
+  const superAdminRole = await upsertRole("SuperAdmin");
 
   await upsertUser({
     id: adminId,
@@ -321,6 +322,30 @@ async function main() {
     businessName: "Renta",
     coordinates: JSON.stringify({ lat: 14.5995, lng: 120.9842 }),
     roleIds: [userRole.id, adminRole.id],
+  });
+
+  await upsertUser({
+    id: "88888888-8888-4888-8888-888888888888",
+    email: "superadmin@renta.local",
+    password: "SuperAdmin123!",
+    firstName: "Renta",
+    lastName: "Superadmin",
+    businessName: "Renta",
+    coordinates: "",
+    roleIds: [superAdminRole.id],
+  });
+
+  const landingDefaults = JSON.parse(
+    await readFile(
+      path.join(process.cwd(), "src", "lib", "cms-defaults.json"),
+      "utf8"
+    )
+  );
+
+  await prisma.cmsLandingPage.upsert({
+    where: { id: "home" },
+    update: {},
+    create: { id: "home", content: JSON.stringify(landingDefaults) },
   });
 
   const renter = await upsertUser({
