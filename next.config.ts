@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["@prisma/client", "prisma", "isomorphic-dompurify"],
+  serverExternalPackages: ["@prisma/client", "prisma", "sanitize-html"],
   experimental: {
     serverActions: {
       bodySizeLimit: "6mb",
