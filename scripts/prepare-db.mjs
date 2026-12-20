@@ -1,10 +1,14 @@
 import { execSync } from "node:child_process";
 import { existsSync, unlinkSync } from "node:fs";
 
-const configured = process.env.DATABASE_URL || "file:./dev.db";
-process.env.DATABASE_URL = configured;
+function sqliteDatabaseUrl(url) {
+  const value = (url || "").trim().replace(/^["']|["']$/g, "");
+  return value.startsWith("file:") ? value : "file:./dev.db";
+}
 
-if (process.env.VERCEL && configured.startsWith("file:")) {
+process.env.DATABASE_URL = sqliteDatabaseUrl(process.env.DATABASE_URL);
+
+if (process.env.VERCEL) {
   for (const file of ["prisma/dev.db", "prisma/dev.db-journal"]) {
     if (existsSync(file)) unlinkSync(file);
   }
