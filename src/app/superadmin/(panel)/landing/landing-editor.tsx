@@ -89,6 +89,10 @@ export default function LandingEditor({
     setSaving(true);
     try {
       const result = await saveLandingPageAction(content);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
       setContent(result.content);
       toast.success("Landing page saved");
     } catch (error) {

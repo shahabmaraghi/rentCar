@@ -31,10 +31,14 @@ export function BlogRowActions({
         variant="outline"
         onClick={async () => {
           try {
-            await setBlogPostStatusAction(
+            const result = await setBlogPostStatusAction(
               id,
               status === "published" ? "draft" : "published"
             );
+            if (!result.ok) {
+              toast.error(result.error);
+              return;
+            }
             toast.success(
               status === "published" ? "Post unpublished" : "Post published"
             );
@@ -54,7 +58,11 @@ export function BlogRowActions({
         onClick={async () => {
           if (!confirm("Delete this post?")) return;
           try {
-            await deleteBlogPostAction(id);
+            const result = await deleteBlogPostAction(id);
+            if (!result.ok) {
+              toast.error(result.error);
+              return;
+            }
             toast.success("Post deleted");
             router.refresh();
           } catch (error) {

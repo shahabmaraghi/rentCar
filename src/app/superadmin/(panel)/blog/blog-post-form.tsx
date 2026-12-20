@@ -82,10 +82,18 @@ export default function BlogPostForm({
       };
 
       if (postId) {
-        await updateBlogPostAction(postId, payload);
+        const result = await updateBlogPostAction(postId, payload);
+        if (!result.ok) {
+          toast.error(result.error);
+          return;
+        }
         toast.success("Post updated");
       } else {
         const result = await createBlogPostAction(payload);
+        if (!result.ok) {
+          toast.error(result.error);
+          return;
+        }
         toast.success("Post created");
         router.replace(`/superadmin/blog/${result.id}`);
       }

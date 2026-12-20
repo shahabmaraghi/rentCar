@@ -14,6 +14,13 @@ import type { BlogPostInput, LandingPageContent } from "@/lib/cms-types";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 import { randomUUID } from "crypto";
 
+function actionError(error: unknown) {
+  return {
+    ok: false as const,
+    error: error instanceof Error ? error.message : "Could not save.",
+  };
+}
+
 function revalidateCms() {
   revalidatePath("/", "layout");
   revalidatePath("/blog");
@@ -23,10 +30,14 @@ function revalidateCms() {
 }
 
 export async function saveLandingPageAction(content: LandingPageContent) {
-  await requireSuperAdmin();
-  const saved = await saveLandingPageContent(content);
-  revalidateCms();
-  return { ok: true, content: saved };
+  try {
+    await requireSuperAdmin();
+    const saved = await saveLandingPageContent(content);
+    revalidateCms();
+    return { ok: true as const, content: saved };
+  } catch (error) {
+    return actionError(error);
+  }
 }
 
 function parsePublishedAt(value: string, status: "draft" | "published") {
@@ -68,83 +79,101 @@ function normalizePostInput(input: BlogPostInput) {
 }
 
 export async function createBlogPostAction(input: BlogPostInput) {
-  const session = await requireSuperAdmin();
-  const data = normalizePostInput(input);
-  const slug = await uniqueBlogSlug(data.slug || data.title);
+  try {
+    const session = await requireSuperAdmin();
+    const data = normalizePostInput(input);
+    const slug = await uniqueBlogSlug(data.slug || data.title);
 
-  const post = await saveBlogPostRecord({
-    id: randomUUID(),
-    ...data,
-    slug,
-    authorName:
-      data.authorName ||
-      `${session.user.firstName ?? ""} ${session.user.lastName ?? ""}`.trim() ||
-      "Renta",
-  });
+    const post = await saveBlogPostRecord({
+      id: randomUUID(),
+      ...data,
+      slug,
+      authorName:
+        data.authorName ||
+        `${session.user.firstName ?? ""} ${session.user.lastName ?? ""}`.trim() ||
+        "Renta",
+    });
 
-  revalidateCms();
-  revalidatePath(`/blog/${post.slug}`);
-  return { ok: true, id: post.id };
+    revalidateCms();
+    revalidatePath(`/blog/${post.slug}`);
+    return { ok: true as const, id: post.id };
+  } catch (error) {
+    return actionError(error);
+  }
 }
 
 export async function updateBlogPostAction(id: string, input: BlogPostInput) {
-  await requireSuperAdmin();
-  const existing = await getBlogPostById(id);
+  try {
+    await requireSuperAdmin();
+    const existing = await getBlogPostById(id);
 
-  if (!existing) {
-    throw new Error("Post not found.");
+    if (!existing) {
+      throw new Error("Post not found.");
+    }
+
+    const data = normalizePostInput(input);
+    const slug = await uniqueBlogSlug(data.slug || data.title, id);
+
+    const post = await saveBlogPostRecord({
+      ...existing,
+      ...data,
+      slug,
+    });
+
+    revalidateCms();
+    revalidatePath(`/blog/${existing.slug}`);
+    revalidatePath(`/blog/${post.slug}`);
+    return { ok: true as const, id: post.id };
+  } catch (error) {
+    return actionError(error);
   }
-
-  const data = normalizePostInput(input);
-  const slug = await uniqueBlogSlug(data.slug || data.title, id);
-
-  const post = await saveBlogPostRecord({
-    ...existing,
-    ...data,
-    slug,
-  });
-
-  revalidateCms();
-  revalidatePath(`/blog/${existing.slug}`);
-  revalidatePath(`/blog/${post.slug}`);
-  return { ok: true, id: post.id };
 }
 
 export async function deleteBlogPostAction(id: string) {
-  await requireSuperAdmin();
-  const existing = await getBlogPostById(id);
+  try {
+    await requireSuperAdmin();
+    const existing = await getBlogPostById(id);
 
-  if (!existing) {
-    throw new Error("Post not found.");
+    if (!existing) {
+      throw new Error("Post not found.");
+    }
+
+    await deleteBlogPostRecord(id);
+    revalidateCms();
+    revalidatePath(`/blog/${existing.slug}`);
+    return { ok: true as const };
+  } catch (error) {
+    return actionError(error);
   }
-
-  await deleteBlogPostRecord(id);
-  revalidateCms();
-  revalidatePath(`/blog/${existing.slug}`);
-  return { ok: true };
 }
 
 export async function setBlogPostStatusAction(
   id: string,
   status: "draft" | "published"
 ) {
-  await requireSuperAdmin();
-  const existing = await getBlogPostById(id);
+  try {
+    await requireSuperAdmin();
+    const existing = await getBlogPostById(id);
 
-  if (!existing) {
-    throw new Error("Post not found.");
+    if (!existing) {
+      throw new Error("Post not found.");
+    }
+
+    const post: CmsBlogPost = {
+      ...existing,
+      status,
+      publishedAt:
+        status === "published"
+          ? existing.publishedAt ?? new Date()
+          : existing.publishedAt,
+    };
+
+    await saveBlogPostRecord(post);
+
+    revalidateCms();
+    revalidatePath(`/blog/${existing.slug}`);
+    return { ok: true as const };
+  } catch (error) {
+    return actionError(error);
   }
-
-  const post: CmsBlogPost = {
-    ...existing,
-    status,
-    publishedAt:
-      status === "published" ? existing.publishedAt ?? new Date() : existing.publishedAt,
-  };
-
-  await saveBlogPostRecord(post);
-
-  revalidateCms();
-  revalidatePath(`/blog/${existing.slug}`);
-  return { ok: true };
 }
