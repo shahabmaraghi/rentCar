@@ -1,8 +1,7 @@
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import Link from "next/link";
-import { prisma } from "@/server/db";
-import { parseTags } from "@/lib/cms";
+import { getBlogPostBySlug, parseTags } from "@/lib/cms";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 import { Badge } from "@/components/ui/badge";
 
@@ -14,7 +13,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const post = await prisma.blogPost.findUnique({ where: { slug } });
+  const post = await getBlogPostBySlug(slug);
 
   if (!post || post.status !== "published") {
     return { title: "Post not found" };
@@ -39,7 +38,7 @@ export default async function BlogPostPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const post = await prisma.blogPost.findUnique({ where: { slug } });
+  const post = await getBlogPostBySlug(slug);
 
   if (!post || post.status !== "published") notFound();
 

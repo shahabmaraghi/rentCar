@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
-import { prisma } from "@/server/db";
+import { getBlogPostById } from "@/lib/cms";
 import type { BlogPostInput } from "@/lib/cms-types";
 import BlogPostForm from "../blog-post-form";
 
@@ -22,7 +22,7 @@ export default async function EditBlogPostPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const post = await prisma.blogPost.findUnique({ where: { id } });
+  const post = await getBlogPostById(id);
 
   if (!post) notFound();
 

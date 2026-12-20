@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Metadata } from "next";
-import { prisma } from "@/server/db";
-import { getLandingPageContent, parseTags } from "@/lib/cms";
+import { getLandingPageContent, listBlogPosts, parseTags } from "@/lib/cms";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -16,10 +15,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function BlogIndexPage() {
-  const posts = await prisma.blogPost.findMany({
-    where: { status: "published" },
-    orderBy: [{ featured: "desc" }, { publishedAt: "desc" }],
-  });
+  const posts = (await listBlogPosts())
+    .filter((post) => post.status === "published")
+    .sort((a, b) => {
+      if (a.featured !== b.featured) return a.featured ? -1 : 1;
+      return (b.publishedAt?.getTime() ?? 0) - (a.publishedAt?.getTime() ?? 0);
+    });
 
   return (
     <div className="container mx-auto px-4 py-16">

@@ -2,8 +2,11 @@ import { connection } from "next/server";
 import defaults from "@/lib/cms-defaults.json";
 import type { LandingPageContent } from "@/lib/cms-types";
 import { prisma } from "@/server/db";
+import type { BlogPost } from "@prisma/client";
 
 export const defaultLandingPage = defaults as LandingPageContent;
+
+export type CmsBlogPost = BlogPost;
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -60,6 +63,72 @@ export async function saveLandingPageContent(content: LandingPageContent) {
   });
 
   return normalized;
+}
+
+export async function listBlogPosts(): Promise<CmsBlogPost[]> {
+  await connection();
+  return prisma.blogPost.findMany();
+}
+
+export async function getBlogPostById(id: string) {
+  await connection();
+  return prisma.blogPost.findUnique({ where: { id } });
+}
+
+export async function getBlogPostBySlug(slug: string) {
+  await connection();
+  return prisma.blogPost.findUnique({ where: { slug } });
+}
+
+export async function saveBlogPostRecord(post: {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  content: string;
+  coverImageUrl: string;
+  coverImageAlt: string;
+  status: string;
+  featured: boolean;
+  category: string;
+  tags: string;
+  authorName: string;
+  metaTitle: string;
+  metaDescription: string;
+  metaKeywords: string;
+  ogImageUrl: string;
+  canonicalUrl: string;
+  publishedAt: Date | null;
+}) {
+  const data = {
+    title: post.title,
+    slug: post.slug,
+    excerpt: post.excerpt,
+    content: post.content,
+    coverImageUrl: post.coverImageUrl,
+    coverImageAlt: post.coverImageAlt,
+    status: post.status,
+    featured: post.featured,
+    category: post.category,
+    tags: post.tags,
+    authorName: post.authorName,
+    metaTitle: post.metaTitle,
+    metaDescription: post.metaDescription,
+    metaKeywords: post.metaKeywords,
+    ogImageUrl: post.ogImageUrl,
+    canonicalUrl: post.canonicalUrl,
+    publishedAt: post.publishedAt,
+  };
+
+  return prisma.blogPost.upsert({
+    where: { id: post.id },
+    update: data,
+    create: { id: post.id, ...data },
+  });
+}
+
+export async function deleteBlogPostRecord(id: string) {
+  await prisma.blogPost.delete({ where: { id } });
 }
 
 export function slugify(value: string) {

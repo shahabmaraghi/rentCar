@@ -13,19 +13,31 @@ function bundledDatabasePath() {
   return candidates.find((candidate) => existsSync(candidate));
 }
 
+function isFileDatabase(url?: string) {
+  return !url || url.startsWith("file:");
+}
+
 function databaseUrl() {
+  const configured = process.env["DATABASE_URL"];
+
+  if (configured && !isFileDatabase(configured)) {
+    return configured;
+  }
+
   if (process.env["VERCEL"]) {
     const source = bundledDatabasePath();
     const target = "/tmp/renta.db";
 
     if (source) {
       mkdirSync("/tmp", { recursive: true });
-      copyFileSync(source, target);
+      if (!existsSync(target)) {
+        copyFileSync(source, target);
+      }
       return `file:${target}`;
     }
   }
 
-  return process.env["DATABASE_URL"] || "file:./dev.db";
+  return configured || "file:./dev.db";
 }
 
 export const prisma =

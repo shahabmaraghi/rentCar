@@ -1,11 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { prisma } from "@/server/db";
 import { requireSuperAdmin } from "@/server/cms-auth";
 import {
+  deleteBlogPostRecord,
+  getBlogPostById,
+  saveBlogPostRecord,
   saveLandingPageContent,
   uniqueBlogSlug,
+  type CmsBlogPost,
 } from "@/lib/cms";
 import type { BlogPostInput, LandingPageContent } from "@/lib/cms-types";
 import { sanitizeHtml } from "@/lib/sanitize-html";
@@ -69,16 +72,14 @@ export async function createBlogPostAction(input: BlogPostInput) {
   const data = normalizePostInput(input);
   const slug = await uniqueBlogSlug(data.slug || data.title);
 
-  const post = await prisma.blogPost.create({
-    data: {
-      id: randomUUID(),
-      ...data,
-      slug,
-      authorName:
-        data.authorName ||
-        `${session.user.firstName ?? ""} ${session.user.lastName ?? ""}`.trim() ||
-        "Renta",
-    },
+  const post = await saveBlogPostRecord({
+    id: randomUUID(),
+    ...data,
+    slug,
+    authorName:
+      data.authorName ||
+      `${session.user.firstName ?? ""} ${session.user.lastName ?? ""}`.trim() ||
+      "Renta",
   });
 
   revalidateCms();
@@ -88,7 +89,7 @@ export async function createBlogPostAction(input: BlogPostInput) {
 
 export async function updateBlogPostAction(id: string, input: BlogPostInput) {
   await requireSuperAdmin();
-  const existing = await prisma.blogPost.findUnique({ where: { id } });
+  const existing = await getBlogPostById(id);
 
   if (!existing) {
     throw new Error("Post not found.");
@@ -97,9 +98,10 @@ export async function updateBlogPostAction(id: string, input: BlogPostInput) {
   const data = normalizePostInput(input);
   const slug = await uniqueBlogSlug(data.slug || data.title, id);
 
-  const post = await prisma.blogPost.update({
-    where: { id },
-    data: { ...data, slug },
+  const post = await saveBlogPostRecord({
+    ...existing,
+    ...data,
+    slug,
   });
 
   revalidateCms();
@@ -110,13 +112,13 @@ export async function updateBlogPostAction(id: string, input: BlogPostInput) {
 
 export async function deleteBlogPostAction(id: string) {
   await requireSuperAdmin();
-  const existing = await prisma.blogPost.findUnique({ where: { id } });
+  const existing = await getBlogPostById(id);
 
   if (!existing) {
     throw new Error("Post not found.");
   }
 
-  await prisma.blogPost.delete({ where: { id } });
+  await deleteBlogPostRecord(id);
   revalidateCms();
   revalidatePath(`/blog/${existing.slug}`);
   return { ok: true };
@@ -127,20 +129,20 @@ export async function setBlogPostStatusAction(
   status: "draft" | "published"
 ) {
   await requireSuperAdmin();
-  const existing = await prisma.blogPost.findUnique({ where: { id } });
+  const existing = await getBlogPostById(id);
 
   if (!existing) {
     throw new Error("Post not found.");
   }
 
-  await prisma.blogPost.update({
-    where: { id },
-    data: {
-      status,
-      publishedAt:
-        status === "published" ? existing.publishedAt ?? new Date() : existing.publishedAt,
-    },
-  });
+  const post: CmsBlogPost = {
+    ...existing,
+    status,
+    publishedAt:
+      status === "published" ? existing.publishedAt ?? new Date() : existing.publishedAt,
+  };
+
+  await saveBlogPostRecord(post);
 
   revalidateCms();
   revalidatePath(`/blog/${existing.slug}`);

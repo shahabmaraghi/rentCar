@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Metadata } from "next";
-import { prisma } from "@/server/db";
-import { getLandingPageContent } from "@/lib/cms";
+import { getLandingPageContent, listBlogPosts } from "@/lib/cms";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -18,12 +17,12 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function SuperadminHomePage() {
-  const [landing, published, drafts] = await Promise.all([
-    prisma.cmsLandingPage.findUnique({ where: { id: "home" } }),
-    prisma.blogPost.count({ where: { status: "published" } }),
-    prisma.blogPost.count({ where: { status: "draft" } }),
+  const [content, posts] = await Promise.all([
+    getLandingPageContent(),
+    listBlogPosts(),
   ]);
-  const content = await getLandingPageContent();
+  const published = posts.filter((post) => post.status === "published").length;
+  const drafts = posts.filter((post) => post.status === "draft").length;
 
   return (
     <div className="space-y-6 p-6">
@@ -43,10 +42,7 @@ export default async function SuperadminHomePage() {
           </CardHeader>
           <CardContent className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              Last saved{" "}
-              {landing?.updatedAt
-                ? landing.updatedAt.toLocaleString()
-                : "using the default copy"}
+              Public site name: {content.branding.siteName}
             </p>
             <Button asChild>
               <Link href="/superadmin/landing">Edit landing page</Link>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Metadata } from "next";
-import { prisma } from "@/server/db";
+import { listBlogPosts } from "@/lib/cms";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { BlogRowActions } from "./blog-row-actions";
@@ -12,9 +12,9 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function SuperadminBlogPage() {
-  const posts = await prisma.blogPost.findMany({
-    orderBy: { updatedAt: "desc" },
-  });
+  const posts = (await listBlogPosts()).sort(
+    (a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()
+  );
 
   return (
     <div className="space-y-6 p-6">
