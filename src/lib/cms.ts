@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import defaults from "@/lib/cms-defaults.json";
 import type { LandingPageContent } from "@/lib/cms-types";
 import { prisma } from "@/server/db";
@@ -34,6 +35,8 @@ export function normalizeLandingPage(raw: unknown): LandingPageContent {
 }
 
 export async function getLandingPageContent(): Promise<LandingPageContent> {
+  await connection();
+
   try {
     const row = await prisma.cmsLandingPage.findUnique({
       where: { id: "home" },

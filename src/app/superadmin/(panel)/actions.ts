@@ -12,7 +12,7 @@ import { sanitizeHtml } from "@/lib/sanitize-html";
 import { randomUUID } from "crypto";
 
 function revalidateCms() {
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   revalidatePath("/blog");
   revalidatePath("/superadmin");
   revalidatePath("/superadmin/landing");
