@@ -1,4 +1,5 @@
 import type { Editor } from "ckeditor5";
+import { stripImagesWithoutUsableSrc } from "@/lib/sanitize-html";
 
 function isImageElement(item: unknown): item is {
   is: (type: string, name?: string) => boolean;
@@ -10,6 +11,16 @@ function isImageElement(item: unknown): item is {
       typeof item === "object" &&
       "is" in item &&
       typeof (item as { is?: unknown }).is === "function"
+  );
+}
+
+function isUsableImageSrc(src: string | null | undefined) {
+  if (!src) return false;
+  const value = src.trim();
+  return (
+    value.startsWith("https://") ||
+    value.startsWith("http://") ||
+    value.startsWith("/")
   );
 }
 
@@ -54,8 +65,18 @@ function hasPendingImageUpload(editor: Editor) {
   return false;
 }
 
-function hasImageWithoutSrc(html: string) {
-  return /<img\b(?![^>]*\bsrc\s*=)/i.test(html);
+function recoverImageSrcFromView(editor: Editor, html: string) {
+  const editable = editor.editing.view.getDomRoot();
+  const viewSrcs = Array.from(editable?.querySelectorAll("img") ?? []).map((img) =>
+    img.getAttribute("src")
+  );
+
+  let index = 0;
+  return html.replace(/<img\b([^>]*)>/gi, (full, attrs: string) => {
+    const viewSrc = viewSrcs[index++];
+    if (/\bsrc\s*=/.test(attrs) || !isUsableImageSrc(viewSrc)) return full;
+    return `<img src="${viewSrc}"${attrs}>`;
+  });
 }
 
 export async function readEditorHtml(editor: Editor | null) {
@@ -71,10 +92,7 @@ export async function readEditorHtml(editor: Editor | null) {
     await new Promise((resolve) => setTimeout(resolve, 120));
   }
 
-  const html = editor.getData();
-  if (hasImageWithoutSrc(html)) {
-    throw new Error("An image did not finish uploading. Upload it again, then save.");
-  }
-
-  return html;
+  return stripImagesWithoutUsableSrc(
+    recoverImageSrcFromView(editor, editor.getData())
+  );
 }

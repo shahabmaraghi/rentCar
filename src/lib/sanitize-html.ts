@@ -15,18 +15,24 @@ const allowedTags = [
   "span",
 ];
 
-export function htmlHasImageWithoutSrc(html: string) {
-  return /<img\b(?![^>]*\bsrc\s*=)/i.test(html);
+function imageTagHasUsableSrc(tag: string) {
+  const match = tag.match(/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+  const src = (match?.[1] ?? match?.[2] ?? match?.[3] ?? "").trim();
+  return (
+    src.startsWith("https://") ||
+    src.startsWith("http://") ||
+    src.startsWith("/")
+  );
+}
+
+export function stripImagesWithoutUsableSrc(html: string) {
+  return html
+    .replace(/<img\b[^>]*>/gi, (tag) => (imageTagHasUsableSrc(tag) ? tag : ""))
+    .replace(/<figure\b[^>]*>\s*(?:<figcaption\b[^>]*>[\s\S]*?<\/figcaption>)?\s*<\/figure>/gi, "");
 }
 
 export function sanitizeBlogContent(html: string) {
-  const sanitized = sanitizeHtml(html);
-  if (htmlHasImageWithoutSrc(sanitized)) {
-    throw new Error(
-      "An image is missing its uploaded URL. Upload it again, then save."
-    );
-  }
-  return sanitized;
+  return stripImagesWithoutUsableSrc(sanitizeHtml(html));
 }
 
 export function sanitizeHtml(html: string) {
