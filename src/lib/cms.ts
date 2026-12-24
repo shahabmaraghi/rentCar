@@ -2,11 +2,34 @@ import { connection } from "next/server";
 import defaults from "@/lib/cms-defaults.json";
 import type { LandingPageContent } from "@/lib/cms-types";
 import { prisma } from "@/server/db";
-import type { BlogPost } from "@prisma/client";
+import type { BlogPost, CustomPage } from "@prisma/client";
 
 export const defaultLandingPage = defaults as LandingPageContent;
 
 export type CmsBlogPost = BlogPost;
+export type CmsCustomPage = CustomPage;
+
+const RESERVED_PAGE_SEGMENTS = new Set([
+  "api",
+  "blog",
+  "dashboard",
+  "demo",
+  "favicon.ico",
+  "file.svg",
+  "login",
+  "logos",
+  "map",
+  "register",
+  "rentals",
+  "robots.txt",
+  "sitemap.xml",
+  "static",
+  "superadmin",
+  "uploads",
+  "vercel.svg",
+  "window.svg",
+  "_next",
+]);
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -160,4 +183,112 @@ export function parseTags(tags: string) {
     .split(",")
     .map((tag) => tag.trim())
     .filter(Boolean);
+}
+
+export function normalizePagePath(value: string) {
+  return value
+    .trim()
+    .replace(/^\/+|\/+$/g, "")
+    .toLowerCase()
+    .split("/")
+    .map((segment) =>
+      segment
+        .trim()
+        .replace(/['"]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+    )
+    .filter(Boolean)
+    .join("/");
+}
+
+export function assertPagePath(path: string) {
+  if (!path) {
+    throw new Error("Enter a page URL, for example /about or /help/faq.");
+  }
+
+  if (path.length > 120) {
+    throw new Error("URL must be 120 characters or fewer.");
+  }
+
+  const segments = path.split("/");
+  if (segments.length > 5) {
+    throw new Error("URL can have at most 5 parts.");
+  }
+
+  if (RESERVED_PAGE_SEGMENTS.has(segments[0])) {
+    throw new Error(
+      `/${segments[0]} is reserved by the site. Choose another URL.`
+    );
+  }
+
+  for (const segment of segments) {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(segment)) {
+      throw new Error("Use lowercase letters, numbers, and hyphens in the URL.");
+    }
+  }
+}
+
+export async function listCustomPages(): Promise<CmsCustomPage[]> {
+  await connection();
+  return prisma.customPage.findMany();
+}
+
+export async function listPublishedFooterPages() {
+  await connection();
+  return prisma.customPage.findMany({
+    where: { status: "published", showInFooter: true },
+    orderBy: { title: "asc" },
+    select: { title: true, path: true },
+  });
+}
+
+export async function getCustomPageById(id: string) {
+  await connection();
+  return prisma.customPage.findUnique({ where: { id } });
+}
+
+export async function getCustomPageByPath(path: string) {
+  await connection();
+  return prisma.customPage.findUnique({ where: { path } });
+}
+
+export async function saveCustomPageRecord(page: {
+  id: string;
+  title: string;
+  path: string;
+  content: string;
+  contentFormat: string;
+  status: string;
+  showInFooter: boolean;
+  metaTitle: string;
+  metaDescription: string;
+}) {
+  const data = {
+    title: page.title,
+    path: page.path,
+    content: page.content,
+    contentFormat: page.contentFormat,
+    status: page.status,
+    showInFooter: page.showInFooter,
+    metaTitle: page.metaTitle,
+    metaDescription: page.metaDescription,
+  };
+
+  return prisma.customPage.upsert({
+    where: { id: page.id },
+    update: data,
+    create: { id: page.id, ...data },
+  });
+}
+
+export async function deleteCustomPageRecord(id: string) {
+  await prisma.customPage.delete({ where: { id } });
+}
+
+export async function assertUniquePagePath(path: string, excludeId?: string) {
+  const existing = await prisma.customPage.findUnique({ where: { path } });
+  if (existing && existing.id !== excludeId) {
+    throw new Error("That URL is already used by another page.");
+  }
 }

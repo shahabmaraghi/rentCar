@@ -2,7 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FileText, Home, LayoutDashboard, LogOut, Newspaper } from "lucide-react";
+import {
+  FileText,
+  Files,
+  Home,
+  LayoutDashboard,
+  LogOut,
+  Newspaper,
+} from "lucide-react";
 import { signOut } from "next-auth/react";
 import {
   Sidebar,
@@ -22,6 +29,7 @@ const items = [
   { title: "Overview", url: "/superadmin", icon: LayoutDashboard },
   { title: "Landing page", url: "/superadmin/landing", icon: Home },
   { title: "Blog posts", url: "/superadmin/blog", icon: Newspaper },
+  { title: "Create new page", url: "/superadmin/pages", icon: Files },
 ];
 
 export function SuperadminSidebar({

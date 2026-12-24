@@ -114,3 +114,14 @@ export type BlogPostInput = {
   canonicalUrl: string;
   publishedAt: string;
 };
+
+export type CustomPageInput = {
+  title: string;
+  path: string;
+  content: string;
+  contentFormat: "html" | "text";
+  status: "draft" | "published";
+  showInFooter: boolean;
+  metaTitle: string;
+  metaDescription: string;
+};

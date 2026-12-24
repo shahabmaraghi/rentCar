@@ -254,3 +254,17 @@ model BlogPost {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 }
+
+model CustomPage {
+  id              String   @id
+  title           String
+  path            String   @unique
+  content         String   @default("")
+  contentFormat   String   @default("html")
+  status          String   @default("draft")
+  showInFooter    Boolean  @default(false)
+  metaTitle       String   @default("")
+  metaDescription String   @default("")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}

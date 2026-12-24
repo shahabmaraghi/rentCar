@@ -1,10 +1,13 @@
 import Link from "next/link";
 import React from "react";
-import { getLandingPageContent } from "@/lib/cms";
+import { getLandingPageContent, listPublishedFooterPages } from "@/lib/cms";
 import { BrandLogo } from "@/components/brand-logo";
 
 const Footer = async () => {
-  const content = await getLandingPageContent();
+  const [content, footerPages] = await Promise.all([
+    getLandingPageContent(),
+    listPublishedFooterPages(),
+  ]);
 
   return (
     <footer className="bg-gray-900 text-white py-16">
@@ -74,6 +77,16 @@ const Footer = async () => {
                   {content.footer.supportLinkLabel}
                 </Link>
               </li>
+              {footerPages.map((page) => (
+                <li key={page.path}>
+                  <Link
+                    href={`/${page.path}`}
+                    className="hover:text-white transition-colors"
+                  >
+                    {page.title}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
         </div>

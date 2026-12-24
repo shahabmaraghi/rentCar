@@ -3,14 +3,25 @@
 import { revalidatePath } from "next/cache";
 import { requireSuperAdmin } from "@/server/cms-auth";
 import {
+  assertPagePath,
+  assertUniquePagePath,
   deleteBlogPostRecord,
+  deleteCustomPageRecord,
   getBlogPostById,
+  getCustomPageById,
+  normalizePagePath,
   saveBlogPostRecord,
+  saveCustomPageRecord,
   saveLandingPageContent,
   uniqueBlogSlug,
   type CmsBlogPost,
+  type CmsCustomPage,
 } from "@/lib/cms";
-import type { BlogPostInput, LandingPageContent } from "@/lib/cms-types";
+import type {
+  BlogPostInput,
+  CustomPageInput,
+  LandingPageContent,
+} from "@/lib/cms-types";
 import { sanitizeBlogContent } from "@/lib/sanitize-html";
 import { randomUUID } from "crypto";
 
@@ -27,6 +38,7 @@ function revalidateCms() {
   revalidatePath("/superadmin");
   revalidatePath("/superadmin/landing");
   revalidatePath("/superadmin/blog");
+  revalidatePath("/superadmin/pages");
 }
 
 export async function saveLandingPageAction(content: LandingPageContent) {
@@ -172,6 +184,131 @@ export async function setBlogPostStatusAction(
 
     revalidateCms();
     revalidatePath(`/blog/${existing.slug}`);
+    return { ok: true as const };
+  } catch (error) {
+    return actionError(error);
+  }
+}
+
+function normalizePageInput(input: CustomPageInput) {
+  const title = input.title.trim();
+  if (title.length < 3) {
+    throw new Error("Title must be at least 3 characters.");
+  }
+
+  const path = normalizePagePath(input.path || title);
+  assertPagePath(path);
+
+  const contentFormat = input.contentFormat === "text" ? "text" : "html";
+  const status = input.status === "published" ? "published" : "draft";
+  const content =
+    contentFormat === "html"
+      ? sanitizeBlogContent(input.content || "")
+      : (input.content || "").replace(/\r\n/g, "\n");
+
+  if (status === "published" && !content.trim()) {
+    throw new Error("Add page content before publishing.");
+  }
+
+  return {
+    title,
+    path,
+    content,
+    contentFormat,
+    status,
+    showInFooter: Boolean(input.showInFooter),
+    metaTitle: input.metaTitle.trim(),
+    metaDescription: input.metaDescription.trim(),
+  };
+}
+
+export async function createCustomPageAction(input: CustomPageInput) {
+  try {
+    await requireSuperAdmin();
+    const data = normalizePageInput(input);
+    await assertUniquePagePath(data.path);
+
+    const page = await saveCustomPageRecord({
+      id: randomUUID(),
+      ...data,
+    });
+
+    revalidateCms();
+    revalidatePath(`/${page.path}`);
+    return { ok: true as const, id: page.id };
+  } catch (error) {
+    return actionError(error);
+  }
+}
+
+export async function updateCustomPageAction(id: string, input: CustomPageInput) {
+  try {
+    await requireSuperAdmin();
+    const existing = await getCustomPageById(id);
+
+    if (!existing) {
+      throw new Error("Page not found.");
+    }
+
+    const data = normalizePageInput(input);
+    await assertUniquePagePath(data.path, id);
+
+    const page = await saveCustomPageRecord({
+      ...existing,
+      ...data,
+    });
+
+    revalidateCms();
+    revalidatePath(`/${existing.path}`);
+    revalidatePath(`/${page.path}`);
+    return { ok: true as const, id: page.id };
+  } catch (error) {
+    return actionError(error);
+  }
+}
+
+export async function deleteCustomPageAction(id: string) {
+  try {
+    await requireSuperAdmin();
+    const existing = await getCustomPageById(id);
+
+    if (!existing) {
+      throw new Error("Page not found.");
+    }
+
+    await deleteCustomPageRecord(id);
+    revalidateCms();
+    revalidatePath(`/${existing.path}`);
+    return { ok: true as const };
+  } catch (error) {
+    return actionError(error);
+  }
+}
+
+export async function setCustomPageStatusAction(
+  id: string,
+  status: "draft" | "published"
+) {
+  try {
+    await requireSuperAdmin();
+    const existing = await getCustomPageById(id);
+
+    if (!existing) {
+      throw new Error("Page not found.");
+    }
+
+    if (status === "published" && !existing.content.trim()) {
+      throw new Error("Add page content before publishing.");
+    }
+
+    const page: CmsCustomPage = {
+      ...existing,
+      status,
+    };
+
+    await saveCustomPageRecord(page);
+    revalidateCms();
+    revalidatePath(`/${existing.path}`);
     return { ok: true as const };
   } catch (error) {
     return actionError(error);

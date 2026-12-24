@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Metadata } from "next";
-import { getLandingPageContent, listBlogPosts } from "@/lib/cms";
+import { getLandingPageContent, listBlogPosts, listCustomPages } from "@/lib/cms";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -17,22 +17,24 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function SuperadminHomePage() {
-  const [content, posts] = await Promise.all([
+  const [content, posts, pages] = await Promise.all([
     getLandingPageContent(),
     listBlogPosts(),
+    listCustomPages(),
   ]);
   const published = posts.filter((post) => post.status === "published").length;
   const drafts = posts.filter((post) => post.status === "draft").length;
+  const publishedPages = pages.filter((page) => page.status === "published").length;
 
   return (
     <div className="space-y-6 p-6">
       <div>
         <h1 className="text-3xl font-bold">Content overview</h1>
         <p className="text-muted-foreground">
-          Manage the public homepage and publish blog posts.
+          Manage the public homepage, blog posts, and custom pages.
         </p>
       </div>
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <Card>
           <CardHeader>
             <CardTitle>Landing page</CardTitle>
@@ -67,6 +69,18 @@ export default async function SuperadminHomePage() {
             <p className="text-3xl font-bold">{drafts}</p>
             <Button asChild variant="outline">
               <Link href="/superadmin/blog">Manage blog</Link>
+            </Button>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Custom pages</CardTitle>
+            <CardDescription>Pages with their own public URL</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-3xl font-bold">{publishedPages}</p>
+            <Button asChild variant="outline">
+              <Link href="/superadmin/pages">Create new page</Link>
             </Button>
           </CardContent>
         </Card>
