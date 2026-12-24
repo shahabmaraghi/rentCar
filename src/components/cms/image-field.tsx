@@ -50,7 +50,7 @@ export function CmsImageField({
     <div className="space-y-2">
       <Label>{label}</Label>
       {value ? (
-        <div className="relative h-24 w-24 overflow-hidden rounded-md border bg-muted">
+        <div className="relative h-24 w-40 overflow-hidden rounded-md border bg-muted">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={value} alt="" className="h-full w-full object-contain" />
         </div>

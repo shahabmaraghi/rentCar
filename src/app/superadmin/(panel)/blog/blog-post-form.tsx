@@ -95,7 +95,7 @@ export default function BlogPostForm({
           return;
         }
         toast.success("Post created");
-        router.replace(`/superadmin/blog/${result.id}`);
+        router.replace("/superadmin/blog");
       }
 
       router.refresh();

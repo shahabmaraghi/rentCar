@@ -48,7 +48,8 @@ export async function getLandingPageContent(): Promise<LandingPageContent> {
     if (!row?.content) return defaultLandingPage;
 
     return normalizeLandingPage(JSON.parse(row.content));
-  } catch {
+  } catch (error) {
+    console.error("Could not load landing page content.", error);
     return defaultLandingPage;
   }
 }

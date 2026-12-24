@@ -1,14 +1,14 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["@prisma/client", "prisma", "sanitize-html"],
+  serverExternalPackages: ["@prisma/client", "prisma", "sanitize-html", "cloudinary"],
   experimental: {
     serverActions: {
       bodySizeLimit: "6mb",
     },
   },
   outputFileTracingIncludes: {
-    "/**": ["./prisma/dev.db"],
+    "/**": ["./prisma/dev.db", "./.env.production"],
   },
   async rewrites() {
     return [

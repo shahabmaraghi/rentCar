@@ -1,22 +1,21 @@
 import { unlink } from "fs/promises";
 import path from "path";
 import { v2 as cloudinary, type UploadApiResponse } from "cloudinary";
+import { cloudinaryCredentials } from "@/server/production-env";
 
 const CLOUDINARY_BUCKET = "cloudinary";
 
 function cloudinaryClient() {
-  const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
-  const apiKey = process.env.CLOUDINARY_API_KEY;
-  const apiSecret = process.env.CLOUDINARY_API_SECRET;
+  const credentials = cloudinaryCredentials();
 
-  if (!cloudName || !apiKey || !apiSecret) {
+  if (!credentials) {
     throw new Error("Cloudinary credentials are missing.");
   }
 
   cloudinary.config({
-    cloud_name: cloudName,
-    api_key: apiKey,
-    api_secret: apiSecret,
+    cloud_name: credentials.cloudName,
+    api_key: credentials.apiKey,
+    api_secret: credentials.apiSecret,
     secure: true,
   });
 

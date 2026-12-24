@@ -2,6 +2,7 @@ import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 import { randomUUID } from "crypto";
 import { v2 as cloudinary, type UploadApiResponse } from "cloudinary";
+import { cloudinaryCredentials } from "@/server/production-env";
 
 const ALLOWED_TYPES = new Set([
   "image/jpeg",
@@ -25,18 +26,19 @@ function extensionFor(file: File) {
 }
 
 function hasCloudinary() {
-  return Boolean(
-    process.env.CLOUDINARY_CLOUD_NAME &&
-      process.env.CLOUDINARY_API_KEY &&
-      process.env.CLOUDINARY_API_SECRET
-  );
+  return Boolean(cloudinaryCredentials());
 }
 
 function cloudinaryClient() {
+  const credentials = cloudinaryCredentials();
+  if (!credentials) {
+    throw new Error("Cloudinary credentials are missing.");
+  }
+
   cloudinary.config({
-    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-    api_key: process.env.CLOUDINARY_API_KEY,
-    api_secret: process.env.CLOUDINARY_API_SECRET,
+    cloud_name: credentials.cloudName,
+    api_key: credentials.apiKey,
+    api_secret: credentials.apiSecret,
     secure: true,
   });
 

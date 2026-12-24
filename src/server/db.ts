@@ -1,57 +1,56 @@
-import { chmodSync, copyFileSync, existsSync, mkdirSync, statSync } from "fs";
-import path from "path";
 import { PrismaClient } from "@prisma/client";
+import {
+  hydrateDatabase,
+  persistDatabase,
+  refreshDatabaseIfNeeded,
+  withDatabaseLock,
+} from "@/server/database-store";
 
-const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
+const WRITE_OPERATIONS = new Set([
+  "create",
+  "createMany",
+  "createManyAndReturn",
+  "update",
+  "updateMany",
+  "updateManyAndReturn",
+  "upsert",
+  "delete",
+  "deleteMany",
+]);
 
-function bundledDatabasePath() {
-  const candidates = [
-    path.join(process.cwd(), "prisma", "dev.db"),
-    path.join("/var/task", "prisma", "dev.db"),
-    path.join(process.cwd(), ".next", "server", "prisma", "dev.db"),
-  ];
-
-  return candidates.find((candidate) => existsSync(candidate));
-}
-
-function sqliteFileUrl(filePath: string) {
-  return `file:${filePath.replace(/\\/g, "/")}`;
-}
-
-function resolveDatabaseUrl() {
-  const configured = (process.env.DATABASE_URL || "")
-    .trim()
-    .replace(/^["']|["']$/g, "");
-
-  if (process.env.VERCEL) {
-    const source = bundledDatabasePath();
-    const target = "/tmp/renta.db";
-
-    if (source) {
-      mkdirSync("/tmp", { recursive: true });
-      const shouldCopy = !existsSync(target) || statSync(target).size === 0;
-      if (shouldCopy) copyFileSync(source, target);
-      try {
-        chmodSync(target, 0o666);
-      } catch {
-        // The temporary database is already writable.
-      }
-      return sqliteFileUrl(target);
-    }
-  }
-
-  if (configured.startsWith("file:")) return configured;
-  return "file:./dev.db";
-}
-
-const databaseUrl = resolveDatabaseUrl();
+const databaseUrl = await hydrateDatabase();
 process.env.DATABASE_URL = databaseUrl;
 
-export const prisma =
-  globalForPrisma.prisma ??
-  new PrismaClient({
+function createPrisma() {
+  const base = new PrismaClient({
     datasourceUrl: databaseUrl,
   });
+
+  const client = base.$extends({
+    query: {
+      $allModels: {
+        async $allOperations({ operation, args, query }) {
+          return withDatabaseLock(async () => {
+            await refreshDatabaseIfNeeded(base, databaseUrl);
+            const result = await query(args);
+            if (WRITE_OPERATIONS.has(operation)) {
+              await persistDatabase(databaseUrl);
+            }
+            return result;
+          });
+        },
+      },
+    },
+  });
+
+  return { base, client };
+}
+
+const globalForPrisma = globalThis as unknown as {
+  prisma?: ReturnType<typeof createPrisma>["client"];
+};
+
+export const prisma = globalForPrisma.prisma ?? createPrisma().client;
 
 if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;

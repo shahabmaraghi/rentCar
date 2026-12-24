@@ -30,7 +30,7 @@ export default async function SuperadminBlogPage() {
         </Button>
       </div>
 
-      <div className="overflow-hidden rounded-lg border">
+      <div className="overflow-x-auto rounded-lg border">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-left">
             <tr>
@@ -62,7 +62,7 @@ export default async function SuperadminBlogPage() {
                       {post.status}
                     </Badge>
                   </td>
-                  <td className="px-4 py-3 text-muted-foreground">
+                  <td className="px-4 py-3 text-muted-foreground" suppressHydrationWarning>
                     {post.updatedAt.toLocaleString()}
                   </td>
                   <td className="px-4 py-3">
