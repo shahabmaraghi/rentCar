@@ -53,7 +53,7 @@ export default async function VehiclesPage() {
           </BreadcrumbList>
         </Breadcrumb>
         <div className="ml-auto flex items-center space-x-2">
-          <Button asChild className="bg-green-600 hover:bg-green-700">
+          <Button asChild>
             <Link href={"/dashboard/vehicles/create"}>
               <Plus className="h-4 w-4 mr-2" />
               Add a Vehicle
@@ -65,7 +65,7 @@ export default async function VehiclesPage() {
       {/* Main Content */}
       <div className="flex flex-1 flex-col gap-4 p-4">
         {/* Welcome Section */}
-        <div className="rounded-lg bg-gradient-to-r from-green-50 to-blue-50 p-6">
+        <div className="rounded-lg bg-gradient-to-r from-[#e6ffe7] to-[#fffcef] p-6 border border-[#d9ffda]">
           <div className="flex md:items-center flex-col md:flex-row gap-2 justify-between">
             <div>
               <h1 className="text-2xl font-bold text-gray-900">My Vehicles</h1>

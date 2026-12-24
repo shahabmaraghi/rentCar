@@ -26,7 +26,7 @@ export default async function DemoFleetPage({
     <main className="mx-auto max-w-7xl px-4 py-8 md:px-6">
       <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <p className="text-sm font-medium text-orange-600">Demo</p>
+          <p className="text-sm font-medium text-[#007203]">Demo</p>
           <h1 className="text-3xl font-semibold tracking-tight">Choose a car</h1>
           <p className="mt-2 max-w-xl text-sm text-muted-foreground">
             Open a car, choose the rental dates, review the checkout, then sign

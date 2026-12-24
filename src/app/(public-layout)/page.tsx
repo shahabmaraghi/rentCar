@@ -40,17 +40,17 @@ const featureIcons = {
 };
 
 const featureStyles = [
-  { wrap: "bg-blue-100", icon: "text-blue-600" },
-  { wrap: "bg-purple-100", icon: "text-purple-600" },
-  { wrap: "bg-yellow-100", icon: "text-yellow-600" },
-  { wrap: "bg-red-100", icon: "text-red-600" },
+  { wrap: "bg-[#d6ffd8]", icon: "text-[#007203]" },
+  { wrap: "bg-[#e6ffe7]", icon: "text-[#007203]" },
+  { wrap: "bg-[#efffef]", icon: "text-[#007203]" },
+  { wrap: "bg-[#d9ffda]", icon: "text-[#007203]" },
 ];
 
 const heroIcons = [Smartphone, QrCode, Car];
 const heroStyles = [
-  { wrap: "bg-blue-100", icon: "text-blue-600" },
-  { wrap: "bg-purple-100", icon: "text-purple-600" },
-  { wrap: "bg-green-100", icon: "text-green-600" },
+  { wrap: "bg-[#d6ffd8]", icon: "text-[#007203]" },
+  { wrap: "bg-[#e6ffe7]", icon: "text-[#007203]" },
+  { wrap: "bg-[#c2ffc4]", icon: "text-[#007203]" },
 ];
 
 export default async function Home() {
@@ -60,10 +60,10 @@ export default async function Home() {
     <div className="min-h-screen bg-background">
       <section className="py-20 px-4">
         <div className="container mx-auto text-center">
-          <Badge className="mb-4 bg-blue-100 text-blue-800 hover:bg-blue-100">
+          <Badge className="mb-4 bg-[#d6ffd8] text-[#007203] hover:bg-[#d6ffd8]">
             {content.hero.badge}
           </Badge>
-          <h1 className="text-4xl md:text-6xl font-bold mb-6 bg-gradient-to-r from-orange-500  to-purple-500 bg-clip-text text-transparent">
+          <h1 className="text-4xl md:text-6xl font-bold mb-6 bg-gradient-to-r from-[#007203] to-[#00b805] bg-clip-text text-transparent">
             {content.hero.title}
           </h1>
           <p className="text-xl md:text-2xl text-gray-600 mb-8 max-w-3xl mx-auto">
@@ -126,7 +126,7 @@ export default async function Home() {
               <div className="space-y-6">
                 {content.howItWorks.rentersSteps.map((step, index) => (
                   <div key={step.title} className="flex items-start space-x-4">
-                    <div className="w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center font-bold text-sm">
+                    <div className="w-8 h-8 bg-[#01ff07] text-[#102010] rounded-full flex items-center justify-center font-bold text-sm">
                       {index + 1}
                     </div>
                     <div>
@@ -145,7 +145,7 @@ export default async function Home() {
               <div className="space-y-6">
                 {content.howItWorks.pickupSteps.map((step, index) => (
                   <div key={step.title} className="flex items-start space-x-4">
-                    <div className="w-8 h-8 bg-purple-600 text-white rounded-full flex items-center justify-center font-bold text-sm">
+                    <div className="w-8 h-8 bg-[#007203] text-white rounded-full flex items-center justify-center font-bold text-sm">
                       {index + 1}
                     </div>
                     <div>
@@ -206,7 +206,7 @@ export default async function Home() {
               <div className="space-y-6">
                 {content.benefits.items.map((item) => (
                   <div key={item.title} className="flex items-start space-x-4">
-                    <CheckCircle className="w-6 h-6 text-green-600 mt-1" />
+                    <CheckCircle className="w-6 h-6 text-[#007203] mt-1" />
                     <div>
                       <h3 className="font-semibold mb-2">{item.title}</h3>
                       <p className="text-gray-600">{item.description}</p>
@@ -215,7 +215,7 @@ export default async function Home() {
                 ))}
               </div>
             </div>
-            <div className="bg-gradient-to-br from-orange-100 to-purple-100 rounded-2xl p-8">
+            <div className="bg-gradient-to-br from-[#e6ffe7] to-[#d6ffd8] rounded-2xl p-8 border border-[#d9ffda]">
               <div className="text-center">
                 <div className="relative w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6">
                   <BrandLogo
@@ -249,13 +249,13 @@ export default async function Home() {
                 key={card.title}
                 className={`relative ${
                   card.highlighted
-                    ? "border-2 border-blue-500"
+                    ? "border-2 border-[#01ff07]"
                     : "border-2 border-gray-200"
                 }`}
               >
                 {card.badge ? (
                   <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
-                    <Badge className="bg-blue-500">{card.badge}</Badge>
+                    <Badge className="bg-[#01ff07] text-[#102010]">{card.badge}</Badge>
                   </div>
                 ) : null}
                 <CardHeader className="text-center">
@@ -267,7 +267,7 @@ export default async function Home() {
                   <ul className="space-y-3">
                     {card.items.map((item) => (
                       <li key={item} className="flex items-center">
-                        <CheckCircle className="w-4 h-4 text-green-600 mr-2" />
+                        <CheckCircle className="w-4 h-4 text-[#007203] mr-2" />
                         {item}
                       </li>
                     ))}
@@ -298,12 +298,12 @@ export default async function Home() {
       </section>
       )}
 
-      <section className="py-20 bg-gradient-to-r from-orange-400 to-purple-600 text-white">
+      <section className="py-20 bg-[#01ff07] text-[#102010]">
         <div className="container mx-auto px-4 text-center">
           <h2 className="text-3xl md:text-4xl font-bold mb-6">
             {content.cta.title}
           </h2>
-          <p className="text-xl mb-8 max-w-2xl mx-auto opacity-90">
+          <p className="text-xl mb-8 max-w-2xl mx-auto">
             {content.cta.subtitle}
           </p>
           <Button asChild size="lg" variant="secondary">

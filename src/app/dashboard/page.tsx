@@ -55,7 +55,7 @@ export default async function Dashboard() {
       {/* Main Content */}
       <div className="flex flex-1 flex-col gap-4 p-4">
         {/* Welcome Section */}
-        <div className="rounded-lg bg-gradient-to-r from-green-50 to-blue-50 p-6">
+        <div className="rounded-lg bg-gradient-to-r from-[#e6ffe7] to-[#fffcef] p-6 border border-[#d9ffda]">
           <div className="flex md:items-center flex-col md:flex-row gap-2 justify-between">
             <div>
               <h1 className="text-2xl font-bold text-gray-900">
