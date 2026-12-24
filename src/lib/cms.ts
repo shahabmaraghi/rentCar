@@ -236,11 +236,16 @@ export async function listCustomPages(): Promise<CmsCustomPage[]> {
 
 export async function listPublishedFooterPages() {
   await connection();
-  return prisma.customPage.findMany({
-    where: { status: "published", showInFooter: true },
-    orderBy: { title: "asc" },
-    select: { title: true, path: true },
-  });
+  try {
+    return await prisma.customPage.findMany({
+      where: { status: "published", showInFooter: true },
+      orderBy: { title: "asc" },
+      select: { title: true, path: true },
+    });
+  } catch (error) {
+    console.error("Could not load footer pages.", error);
+    return [];
+  }
 }
 
 export async function getCustomPageById(id: string) {

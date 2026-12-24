@@ -11,6 +11,10 @@ import path from "path";
 import { v2 as cloudinary } from "cloudinary";
 import type { PrismaClient } from "@prisma/client";
 import { cloudinaryCredentials } from "@/server/production-env";
+import {
+  bundledDatabasePath,
+  ensureRuntimeSchema,
+} from "@/server/ensure-schema";
 
 const TARGET = "/tmp/renta.db";
 const SNAPSHOT = "/tmp/renta-snapshot.db";
@@ -26,16 +30,6 @@ let lockChain = Promise.resolve();
 
 function sqliteFileUrl(filePath: string) {
   return `file:${filePath.replace(/\\/g, "/")}`;
-}
-
-function bundledDatabasePath() {
-  const candidates = [
-    path.join(process.cwd(), "prisma", "dev.db"),
-    path.join("/var/task", "prisma", "dev.db"),
-    path.join(process.cwd(), ".next", "server", "prisma", "dev.db"),
-  ];
-
-  return candidates.find((candidate) => existsSync(candidate));
 }
 
 function localDatabaseUrl() {
@@ -143,6 +137,17 @@ export function withDatabaseLock<T>(fn: () => Promise<T>) {
   return run;
 }
 
+async function syncAndPersistSchema(databaseUrl: string) {
+  const changed = await ensureRuntimeSchema(databaseUrl);
+  if (!changed) return;
+
+  try {
+    await persistDatabase(databaseUrl);
+  } catch (error) {
+    console.error("Could not persist the updated production database schema.", error);
+  }
+}
+
 export async function hydrateDatabase() {
   if (!process.env.VERCEL) return localDatabaseUrl();
 
@@ -152,7 +157,9 @@ export async function hydrateDatabase() {
   if (remote) {
     writeDatabaseFile(TARGET, remote.bytes);
     lastRemoteVersion = remote.version;
-    return sqliteFileUrl(TARGET);
+    const databaseUrl = sqliteFileUrl(TARGET);
+    await syncAndPersistSchema(databaseUrl);
+    return databaseUrl;
   }
 
   const source = bundledDatabasePath();
@@ -169,7 +176,9 @@ export async function hydrateDatabase() {
     // The temporary database is already writable.
   }
 
-  return sqliteFileUrl(TARGET);
+  const databaseUrl = sqliteFileUrl(TARGET);
+  await syncAndPersistSchema(databaseUrl);
+  return databaseUrl;
 }
 
 export async function refreshDatabaseIfNeeded(
@@ -188,6 +197,7 @@ export async function refreshDatabaseIfNeeded(
   writeDatabaseFile(filePath, remote.bytes);
   await client.$connect();
   lastRemoteVersion = remote.version;
+  await syncAndPersistSchema(databaseUrl);
 }
 
 export async function persistDatabase(databaseUrl: string) {
