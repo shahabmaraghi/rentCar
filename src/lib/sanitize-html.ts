@@ -15,6 +15,20 @@ const allowedTags = [
   "span",
 ];
 
+export function htmlHasImageWithoutSrc(html: string) {
+  return /<img\b(?![^>]*\bsrc\s*=)/i.test(html);
+}
+
+export function sanitizeBlogContent(html: string) {
+  const sanitized = sanitizeHtml(html);
+  if (htmlHasImageWithoutSrc(sanitized)) {
+    throw new Error(
+      "An image is missing its uploaded URL. Upload it again, then save."
+    );
+  }
+  return sanitized;
+}
+
 export function sanitizeHtml(html: string) {
   return sanitizeHtmlLib(html, {
     allowedTags,
@@ -22,7 +36,7 @@ export function sanitizeHtml(html: string) {
       ...sanitizeHtmlLib.defaults.allowedAttributes,
       "*": ["class", "style", "id", "dir", "lang", "title"],
       a: ["href", "name", "target", "rel"],
-      img: ["src", "srcset", "alt", "title", "width", "height", "loading"],
+      img: ["src", "srcset", "alt", "title", "width", "height", "loading", "style"],
       iframe: [
         "src",
         "allow",

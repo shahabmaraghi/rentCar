@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import type { Editor } from "ckeditor5";
 
 const CmsCkEditor = dynamic(() => import("./ck-editor"), {
   ssr: false,
@@ -11,4 +12,10 @@ const CmsCkEditor = dynamic(() => import("./ck-editor"), {
   ),
 });
 
-export default CmsCkEditor;
+export default function CmsCkEditorLoader(props: {
+  value: string;
+  onChange: (value: string) => void;
+  onReady?: (editor: Editor) => void;
+}) {
+  return <CmsCkEditor {...props} />;
+}

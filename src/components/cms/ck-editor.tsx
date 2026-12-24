@@ -64,6 +64,7 @@ import {
   type FileLoader,
 } from "ckeditor5";
 import "ckeditor5/ckeditor5.css";
+import { useRef } from "react";
 
 class CmsUploadAdapter {
   constructor(private loader: FileLoader) {}
@@ -100,15 +101,20 @@ function CmsUploadAdapterPlugin(editor: Editor) {
 export default function CmsCkEditor({
   value,
   onChange,
+  onReady,
 }: {
   value: string;
   onChange: (value: string) => void;
+  onReady?: (editor: Editor) => void;
 }) {
+  const initialData = useRef(value);
+
   return (
     <div className="cms-ckeditor overflow-hidden rounded-md border bg-white text-foreground">
       <CKEditor
         editor={ClassicEditor}
-        data={value}
+        data={initialData.current}
+        onReady={(editor) => onReady?.(editor)}
         onChange={(_event, editor) => onChange(editor.getData())}
         config={{
           licenseKey: "GPL",

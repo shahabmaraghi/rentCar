@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import type { Editor } from "ckeditor5";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { LoaderCircle } from "lucide-react";
@@ -20,6 +21,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import CmsCkEditor from "@/components/cms/ck-editor-loader";
 import { CmsImageField } from "@/components/cms/image-field";
 import type { BlogPostInput } from "@/lib/cms-types";
+import { readEditorHtml } from "@/lib/cms-editor";
 import { createBlogPostAction, updateBlogPostAction } from "../actions";
 
 function slugify(value: string) {
@@ -62,6 +64,7 @@ export default function BlogPostForm({
   const [values, setValues] = useState<BlogPostInput>(initialValues ?? emptyPost);
   const [slugTouched, setSlugTouched] = useState(Boolean(initialValues?.slug));
   const [saving, setSaving] = useState(false);
+  const editorRef = useRef<Editor | null>(null);
 
   const setField = <K extends keyof BlogPostInput>(
     key: K,
@@ -76,8 +79,11 @@ export default function BlogPostForm({
   const save = async () => {
     setSaving(true);
     try {
+      const content = await readEditorHtml(editorRef.current);
+      setField("content", content);
       const payload = {
         ...values,
+        content,
         slug: values.slug || slugify(values.title),
       };
 
@@ -192,6 +198,9 @@ export default function BlogPostForm({
           <CmsCkEditor
             value={values.content}
             onChange={(content) => setField("content", content)}
+            onReady={(editor) => {
+              editorRef.current = editor;
+            }}
           />
         </CardContent>
       </Card>

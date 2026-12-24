@@ -161,8 +161,14 @@
   text-decoration: underline;
 }
 
+.blog-content figure.image {
+  margin: 1rem 0;
+}
+
 .blog-content img {
+  display: block;
   max-width: 100%;
+  height: auto;
   border-radius: 0.75rem;
 }
 

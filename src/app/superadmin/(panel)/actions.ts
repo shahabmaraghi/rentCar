@@ -11,7 +11,7 @@ import {
   type CmsBlogPost,
 } from "@/lib/cms";
 import type { BlogPostInput, LandingPageContent } from "@/lib/cms-types";
-import { sanitizeHtml } from "@/lib/sanitize-html";
+import { sanitizeBlogContent } from "@/lib/sanitize-html";
 import { randomUUID } from "crypto";
 
 function actionError(error: unknown) {
@@ -61,7 +61,7 @@ function normalizePostInput(input: BlogPostInput) {
     title,
     slug: input.slug.trim(),
     excerpt: input.excerpt.trim(),
-    content: sanitizeHtml(input.content || ""),
+    content: sanitizeBlogContent(input.content || ""),
     coverImageUrl: input.coverImageUrl.trim(),
     coverImageAlt: input.coverImageAlt.trim(),
     status,
