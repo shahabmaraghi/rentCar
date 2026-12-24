@@ -69,14 +69,6 @@ const Footer = async () => {
           <div>
             <h3 className="font-semibold mb-4">{content.footer.supportTitle}</h3>
             <ul className="space-y-2 text-gray-400">
-              <li>
-                <Link
-                  href={content.footer.supportLinkHref}
-                  className="hover:text-white transition-colors"
-                >
-                  {content.footer.supportLinkLabel}
-                </Link>
-              </li>
               {footerPages.map((page) => (
                 <li key={page.path}>
                   <Link

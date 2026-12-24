@@ -175,8 +175,8 @@
     "tagline": "Book, Scan, Drive - It's that simple.",
     "productTitle": "Product",
     "supportTitle": "Support",
-    "supportLinkLabel": "Visit Developer Github",
-    "supportLinkHref": "https://github.com/raishudesu",
+    "supportLinkLabel": "",
+    "supportLinkHref": "",
     "copyright": "© 2025 Renta"
   }
 }

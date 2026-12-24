@@ -211,16 +211,6 @@ export default function LandingEditor({
                 onChange={(value) => update("footer.supportTitle", value)}
               />
               <Field
-                label="Support link label"
-                value={content.footer.supportLinkLabel}
-                onChange={(value) => update("footer.supportLinkLabel", value)}
-              />
-              <Field
-                label="Support link URL"
-                value={content.footer.supportLinkHref}
-                onChange={(value) => update("footer.supportLinkHref", value)}
-              />
-              <Field
                 label="Copyright"
                 value={content.footer.copyright}
                 onChange={(value) => update("footer.copyright", value)}
