@@ -1,4 +1,9 @@
 import sanitizeHtmlLib from "sanitize-html";
+import {
+  extractStyleTags,
+  restoreStyleTags,
+  sanitizeCss,
+} from "@/lib/page-html";
 
 const allowedTags = [
   ...sanitizeHtmlLib.defaults.allowedTags,
@@ -33,6 +38,16 @@ export function stripImagesWithoutUsableSrc(html: string) {
 
 export function sanitizeBlogContent(html: string) {
   return stripImagesWithoutUsableSrc(sanitizeHtml(html));
+}
+
+export function sanitizePageContent(html: string) {
+  const extracted = extractStyleTags(html);
+  const body = stripImagesWithoutUsableSrc(sanitizeHtml(extracted.html));
+  const styles = extracted.styles
+    .map((css) => sanitizeCss(css).trim())
+    .filter(Boolean);
+
+  return restoreStyleTags(body, styles);
 }
 
 export function sanitizeHtml(html: string) {

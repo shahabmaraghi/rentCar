@@ -21,6 +21,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import CmsCkEditor from "@/components/cms/ck-editor-loader";
 import type { CustomPageInput } from "@/lib/cms-types";
 import { readEditorHtml } from "@/lib/cms-editor";
+import {
+  extractStyleTags,
+  restoreStyleTags,
+  sanitizeCss,
+  scopeCss,
+} from "@/lib/page-html";
 import { createCustomPageAction, updateCustomPageAction } from "../actions";
 
 function normalizePathPreview(value: string) {
@@ -38,6 +44,32 @@ function normalizePathPreview(value: string) {
     )
     .filter(Boolean)
     .join("/");
+}
+
+function syncEditorStyles(editor: Editor, styles: string[]) {
+  const root = editor.editing.view.getDomRoot();
+  const host = root?.parentElement;
+  if (!host) return;
+
+  let tag = host.querySelector<HTMLStyleElement>("style[data-cms-page-styles]");
+  if (!tag) {
+    tag = document.createElement("style");
+    tag.dataset.cmsPageStyles = "true";
+    host.prepend(tag);
+  }
+
+  tag.textContent = styles
+    .map((css) => scopeCss(sanitizeCss(css), ".ck-content"))
+    .join("\n");
+}
+
+function captureEditorStyles(editor: Editor | null, stored: string[]) {
+  const source = document.querySelector<HTMLTextAreaElement>(
+    ".ck-source-editing-area textarea"
+  );
+  const html = source?.value || editor?.getData() || "";
+  const extracted = extractStyleTags(html);
+  return extracted.styles.length ? extracted.styles : stored;
 }
 
 const emptyPage: CustomPageInput = {
@@ -65,6 +97,8 @@ export default function CustomPageForm({
   const [pathTouched, setPathTouched] = useState(Boolean(initialValues?.path));
   const [saving, setSaving] = useState(false);
   const editorRef = useRef<Editor | null>(null);
+  const initialEditor = useRef(extractStyleTags(initialValues?.content ?? ""));
+  const styleBlocks = useRef(initialEditor.current.styles);
 
   const setField = <K extends keyof CustomPageInput>(
     key: K,
@@ -79,10 +113,24 @@ export default function CustomPageForm({
   const save = async () => {
     setSaving(true);
     try {
-      const content =
+      const editorHtml =
         values.contentFormat === "html"
           ? await readEditorHtml(editorRef.current)
           : values.content;
+      if (values.contentFormat === "html" && editorRef.current) {
+        styleBlocks.current = captureEditorStyles(
+          editorRef.current,
+          styleBlocks.current
+        );
+        syncEditorStyles(editorRef.current, styleBlocks.current);
+      }
+      const content =
+        values.contentFormat === "html"
+          ? restoreStyleTags(
+              extractStyleTags(editorHtml).html,
+              styleBlocks.current
+            )
+          : editorHtml;
       setField("content", content);
 
       const payload = {
@@ -206,10 +254,31 @@ export default function CustomPageForm({
         <CardContent>
           {values.contentFormat === "html" ? (
             <CmsCkEditor
-              value={values.content}
-              onChange={(content) => setField("content", content)}
+              value={initialEditor.current.html}
+              onChange={(content) => {
+                const extracted = extractStyleTags(content);
+                if (extracted.styles.length) {
+                  styleBlocks.current = extracted.styles;
+                }
+                setField(
+                  "content",
+                  restoreStyleTags(extracted.html, styleBlocks.current)
+                );
+              }}
               onReady={(editor) => {
                 editorRef.current = editor;
+                syncEditorStyles(editor, styleBlocks.current);
+                editor.editing.view.getDomRoot()?.addEventListener(
+                  "paste",
+                  (event) => {
+                    const pasted = event.clipboardData?.getData("text/html") ?? "";
+                    const extracted = extractStyleTags(pasted);
+                    if (!extracted.styles.length) return;
+                    styleBlocks.current = extracted.styles;
+                    syncEditorStyles(editor, styleBlocks.current);
+                  },
+                  true
+                );
               }}
             />
           ) : (

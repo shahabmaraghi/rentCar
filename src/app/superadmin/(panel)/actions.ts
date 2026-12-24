@@ -22,7 +22,7 @@ import type {
   CustomPageInput,
   LandingPageContent,
 } from "@/lib/cms-types";
-import { sanitizeBlogContent } from "@/lib/sanitize-html";
+import { sanitizeBlogContent, sanitizePageContent } from "@/lib/sanitize-html";
 import { randomUUID } from "crypto";
 
 function actionError(error: unknown) {
@@ -203,7 +203,7 @@ function normalizePageInput(input: CustomPageInput) {
   const status = input.status === "published" ? "published" : "draft";
   const content =
     contentFormat === "html"
-      ? sanitizeBlogContent(input.content || "")
+      ? sanitizePageContent(input.content || "")
       : (input.content || "").replace(/\r\n/g, "\n");
 
   if (status === "published" && !content.trim()) {
