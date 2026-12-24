@@ -14,6 +14,11 @@ if (process.env.VERCEL) {
   }
 }
 
+execSync("npx prisma generate", {
+  stdio: "inherit",
+  env: process.env,
+});
+
 execSync("npx prisma db push --skip-generate", {
   stdio: "inherit",
   env: process.env,
