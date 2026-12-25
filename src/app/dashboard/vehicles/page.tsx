@@ -18,6 +18,7 @@ import { redirect } from "next/navigation";
 import VehicleCard from "@/components/vehicle-card";
 import { Metadata } from "next";
 import { isAdmin } from "@/lib/roles";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export const metadata: Metadata = {
   title: "Renta | My Vehicles",
@@ -53,6 +54,7 @@ export default async function VehiclesPage() {
           </BreadcrumbList>
         </Breadcrumb>
         <div className="ml-auto flex items-center space-x-2">
+          <ThemeToggle />
           <Button asChild>
             <Link href={"/dashboard/vehicles/create"}>
               <Plus className="h-4 w-4 mr-2" />
@@ -65,11 +67,11 @@ export default async function VehiclesPage() {
       {/* Main Content */}
       <div className="flex flex-1 flex-col gap-4 p-4">
         {/* Welcome Section */}
-        <div className="rounded-lg bg-gradient-to-r from-[#e6ffe7] to-[#fffcef] p-6 border border-[#d9ffda]">
+        <div className="rounded-lg bg-gradient-to-r from-brand-tint-2 to-background p-6 border">
           <div className="flex md:items-center flex-col md:flex-row gap-2 justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">My Vehicles</h1>
-              <p className="text-gray-600 mt-1">
+              <h1 className="text-2xl font-bold text-foreground">My Vehicles</h1>
+              <p className="text-muted-foreground mt-1">
                 Here you can manage your vehicles.
               </p>
             </div>
@@ -82,7 +84,7 @@ export default async function VehiclesPage() {
             ))}
           </div>
         ) : (
-          <p className="text-gray-500">No vehicles found.</p>
+          <p className="text-muted-foreground">No vehicles found.</p>
         )}
       </div>
     </div>

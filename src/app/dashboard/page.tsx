@@ -20,6 +20,7 @@ import { Metadata } from "next";
 import { isAdmin } from "@/lib/roles";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export const metadata: Metadata = {
   title: "Renta | Dashboard",
@@ -50,18 +51,21 @@ export default async function Dashboard() {
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
+        <div className="ml-auto">
+          <ThemeToggle />
+        </div>
       </header>
 
       {/* Main Content */}
       <div className="flex flex-1 flex-col gap-4 p-4">
         {/* Welcome Section */}
-        <div className="rounded-lg bg-gradient-to-r from-[#e6ffe7] to-[#fffcef] p-6 border border-[#d9ffda]">
+        <div className="rounded-lg bg-gradient-to-r from-brand-tint-2 to-background p-6 border">
           <div className="flex md:items-center flex-col md:flex-row gap-2 justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">
+              <h1 className="text-2xl font-bold text-foreground">
                 Hello{session?.user.firstName ? `, ${session.user.firstName}` : ""}!
               </h1>
-              <p className="text-gray-600 mt-1">
+              <p className="text-muted-foreground mt-1">
                 {admin
                   ? "Here is the fleet and every rental on the books."
                   : "Here are your rentals and account details."}

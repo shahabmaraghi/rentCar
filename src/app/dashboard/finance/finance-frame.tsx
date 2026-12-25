@@ -10,6 +10,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { cn } from "@/lib/utils";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const links = [
   { href: "/dashboard/finance", label: "Overview" },
@@ -40,6 +41,9 @@ export function FinanceFrame({
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
+        <div className="ml-auto">
+          <ThemeToggle />
+        </div>
       </header>
       <div className="flex flex-col gap-4 p-4">
         <nav className="flex flex-wrap gap-2">
@@ -48,7 +52,7 @@ export function FinanceFrame({
               key={link.href}
               href={link.href}
               className={cn(
-                "rounded-md border px-3 py-1.5 text-sm text-gray-700 hover:bg-muted"
+                "rounded-md border px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
               )}
             >
               {link.label}

@@ -110,7 +110,7 @@ export default function CmsCkEditor({
   const initialData = useRef(value);
 
   return (
-    <div className="cms-ckeditor overflow-hidden rounded-md border bg-white text-foreground">
+    <div className="cms-ckeditor overflow-hidden rounded-md border bg-card text-foreground">
       <CKEditor
         editor={ClassicEditor}
         data={initialData.current}

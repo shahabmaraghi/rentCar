@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/sidebar";
 import { SidebarTopLogo } from "./sidebar-top-logo";
 import { NavUser } from "./nav-user";
+import { ThemeToggle } from "./theme-toggle";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { isAdmin } from "@/lib/roles";
@@ -100,6 +101,9 @@ export async function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter>
+        <div className="px-2 pb-2">
+          <ThemeToggle className="w-full" />
+        </div>
         <NavUser user={userDetails} />
       </SidebarFooter>
     </Sidebar>

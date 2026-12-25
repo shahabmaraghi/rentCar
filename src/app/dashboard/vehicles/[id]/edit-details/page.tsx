@@ -13,6 +13,7 @@ import { getVehicleById } from "@/data-access/vehicle";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { Metadata } from "next";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export const metadata: Metadata = {
   title: "Renta | Edit Vehicle Details",
@@ -50,6 +51,9 @@ export default async function VehicleEditingPage({
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
+        <div className="ml-auto">
+          <ThemeToggle />
+        </div>
       </header>
 
       {/* Main Content */}

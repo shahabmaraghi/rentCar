@@ -40,17 +40,17 @@ const featureIcons = {
 };
 
 const featureStyles = [
-  { wrap: "bg-[#d6ffd8]", icon: "text-[#007203]" },
-  { wrap: "bg-[#e6ffe7]", icon: "text-[#007203]" },
-  { wrap: "bg-[#efffef]", icon: "text-[#007203]" },
-  { wrap: "bg-[#d9ffda]", icon: "text-[#007203]" },
+  { wrap: "bg-brand-tint", icon: "text-brand-dark" },
+  { wrap: "bg-brand-tint-2", icon: "text-brand-dark" },
+  { wrap: "bg-brand-tint-3", icon: "text-brand-dark" },
+  { wrap: "bg-accent", icon: "text-brand-dark" },
 ];
 
 const heroIcons = [Smartphone, QrCode, Car];
 const heroStyles = [
-  { wrap: "bg-[#d6ffd8]", icon: "text-[#007203]" },
-  { wrap: "bg-[#e6ffe7]", icon: "text-[#007203]" },
-  { wrap: "bg-[#c2ffc4]", icon: "text-[#007203]" },
+  { wrap: "bg-brand-tint", icon: "text-brand-dark" },
+  { wrap: "bg-brand-tint-2", icon: "text-brand-dark" },
+  { wrap: "bg-accent", icon: "text-brand-dark" },
 ];
 
 export default async function Home() {
@@ -60,13 +60,13 @@ export default async function Home() {
     <div className="min-h-screen bg-background">
       <section className="py-20 px-4">
         <div className="container mx-auto text-center">
-          <Badge className="mb-4 bg-[#d6ffd8] text-[#007203] hover:bg-[#d6ffd8]">
+          <Badge className="mb-4 bg-brand-tint text-brand-dark hover:bg-brand-tint">
             {content.hero.badge}
           </Badge>
-          <h1 className="text-4xl md:text-6xl font-bold mb-6 bg-gradient-to-r from-[#007203] to-[#00b805] bg-clip-text text-transparent">
+          <h1 className="brand-gradient-text text-4xl md:text-6xl font-bold mb-6">
             {content.hero.title}
           </h1>
-          <p className="text-xl md:text-2xl text-gray-600 mb-8 max-w-3xl mx-auto">
+          <p className="text-xl md:text-2xl text-muted-foreground mb-8 max-w-3xl mx-auto">
             {content.hero.subtitle}
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12">
@@ -84,7 +84,7 @@ export default async function Home() {
           </div>
 
           <div className="relative max-w-4xl mx-auto">
-            <div className="bg-white rounded-2xl shadow-2xl p-8 border">
+            <div className="bg-card rounded-2xl shadow-2xl p-8 border">
               <div className="grid md:grid-cols-3 gap-8 items-center">
                 {content.hero.steps.map((step, index) => {
                   const Icon = heroIcons[index] ?? Car;
@@ -97,7 +97,7 @@ export default async function Home() {
                         <Icon className={`w-8 h-8 ${style.icon}`} />
                       </div>
                       <h3 className="font-semibold mb-2">{step.title}</h3>
-                      <p className="text-sm text-gray-600">{step.description}</p>
+                      <p className="text-sm text-muted-foreground">{step.description}</p>
                     </div>
                   );
                 })}
@@ -107,13 +107,13 @@ export default async function Home() {
         </div>
       </section>
 
-      <section id="how-it-works" className="py-20 bg-white">
+      <section id="how-it-works" className="py-20 bg-card">
         <div className="container mx-auto px-4">
           <div className="text-center mb-16">
             <h2 className="text-3xl md:text-4xl font-bold mb-4">
               {content.howItWorks.title}
             </h2>
-            <p className="text-xl text-gray-600 max-w-2xl mx-auto">
+            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
               {content.howItWorks.subtitle}
             </p>
           </div>
@@ -126,12 +126,12 @@ export default async function Home() {
               <div className="space-y-6">
                 {content.howItWorks.rentersSteps.map((step, index) => (
                   <div key={step.title} className="flex items-start space-x-4">
-                    <div className="w-8 h-8 bg-[#01ff07] text-[#102010] rounded-full flex items-center justify-center font-bold text-sm">
+                    <div className="w-8 h-8 bg-primary text-primary-foreground rounded-full flex items-center justify-center font-bold text-sm">
                       {index + 1}
                     </div>
                     <div>
                       <h4 className="font-semibold mb-2">{step.title}</h4>
-                      <p className="text-gray-600">{step.description}</p>
+                      <p className="text-muted-foreground">{step.description}</p>
                     </div>
                   </div>
                 ))}
@@ -145,12 +145,12 @@ export default async function Home() {
               <div className="space-y-6">
                 {content.howItWorks.pickupSteps.map((step, index) => (
                   <div key={step.title} className="flex items-start space-x-4">
-                    <div className="w-8 h-8 bg-[#007203] text-white rounded-full flex items-center justify-center font-bold text-sm">
+                    <div className="w-8 h-8 bg-brand-dark text-background rounded-full flex items-center justify-center font-bold text-sm">
                       {index + 1}
                     </div>
                     <div>
                       <h4 className="font-semibold mb-2">{step.title}</h4>
-                      <p className="text-gray-600">{step.description}</p>
+                      <p className="text-muted-foreground">{step.description}</p>
                     </div>
                   </div>
                 ))}
@@ -166,7 +166,7 @@ export default async function Home() {
             <h2 className="text-3xl md:text-4xl font-bold mb-4">
               {content.features.title}
             </h2>
-            <p className="text-xl text-gray-600 max-w-2xl mx-auto">
+            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
               {content.features.subtitle}
             </p>
           </div>
@@ -196,7 +196,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="py-20 bg-white">
+      <section className="py-20 bg-card">
         <div className="container mx-auto px-4">
           <div className="grid lg:grid-cols-2 gap-16 items-center">
             <div>
@@ -206,16 +206,16 @@ export default async function Home() {
               <div className="space-y-6">
                 {content.benefits.items.map((item) => (
                   <div key={item.title} className="flex items-start space-x-4">
-                    <CheckCircle className="w-6 h-6 text-[#007203] mt-1" />
+                    <CheckCircle className="w-6 h-6 text-brand-dark mt-1" />
                     <div>
                       <h3 className="font-semibold mb-2">{item.title}</h3>
-                      <p className="text-gray-600">{item.description}</p>
+                      <p className="text-muted-foreground">{item.description}</p>
                     </div>
                   </div>
                 ))}
               </div>
             </div>
-            <div className="bg-gradient-to-br from-[#e6ffe7] to-[#d6ffd8] rounded-2xl p-8 border border-[#d9ffda]">
+            <div className="bg-gradient-to-br from-brand-tint-2 to-brand-tint rounded-2xl p-8 border">
               <div className="text-center">
                 <div className="relative w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6">
                   <BrandLogo
@@ -240,7 +240,7 @@ export default async function Home() {
             <h2 className="text-3xl md:text-4xl font-bold mb-4">
               {content.openSource.title}
             </h2>
-            <p className="text-xl text-gray-600">{content.openSource.subtitle}</p>
+            <p className="text-xl text-muted-foreground">{content.openSource.subtitle}</p>
           </div>
 
           <div className="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
@@ -249,13 +249,13 @@ export default async function Home() {
                 key={card.title}
                 className={`relative ${
                   card.highlighted
-                    ? "border-2 border-[#01ff07]"
-                    : "border-2 border-gray-200"
+                    ? "border-2 border-primary"
+                    : "border-2 border-border"
                 }`}
               >
                 {card.badge ? (
                   <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
-                    <Badge className="bg-[#01ff07] text-[#102010]">{card.badge}</Badge>
+                    <Badge className="bg-primary text-primary-foreground">{card.badge}</Badge>
                   </div>
                 ) : null}
                 <CardHeader className="text-center">
@@ -267,7 +267,7 @@ export default async function Home() {
                   <ul className="space-y-3">
                     {card.items.map((item) => (
                       <li key={item} className="flex items-center">
-                        <CheckCircle className="w-4 h-4 text-[#007203] mr-2" />
+                        <CheckCircle className="w-4 h-4 text-brand-dark mr-2" />
                         {item}
                       </li>
                     ))}
@@ -298,7 +298,7 @@ export default async function Home() {
       </section>
       )}
 
-      <section className="py-20 bg-[#01ff07] text-[#102010]">
+      <section className="py-20 bg-primary text-primary-foreground">
         <div className="container mx-auto px-4 text-center">
           <h2 className="text-3xl md:text-4xl font-bold mb-6">
             {content.cta.title}

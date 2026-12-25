@@ -21,11 +21,11 @@ export default async function InvoicesPage() {
   return (
     <FinanceFrame title="Invoices">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Invoices</h1>
-        <p className="mt-1 text-gray-600">One invoice for each rental.</p>
+        <h1 className="text-2xl font-bold text-foreground">Invoices</h1>
+        <p className="mt-1 text-muted-foreground">One invoice for each rental.</p>
       </div>
       {invoices.length === 0 ? (
-        <p className="text-gray-500">No invoices yet.</p>
+        <p className="text-muted-foreground">No invoices yet.</p>
       ) : (
         <div className="overflow-x-auto rounded-lg border">
           <table className="w-full min-w-[720px] text-sm">

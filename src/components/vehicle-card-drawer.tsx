@@ -62,7 +62,7 @@ const VehiclePublicCardDrawer = ({
               <>
                 <Link
                   href={`https://www.google.com/maps?q=${position.lat},${position.lng}`}
-                  className="text-[#007203] hover:underline"
+                  className="text-brand-dark hover:underline"
                   target="_blank"
                 >
                   View in Google Maps

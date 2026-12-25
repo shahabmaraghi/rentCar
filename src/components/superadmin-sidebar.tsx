@@ -24,6 +24,7 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const items = [
   { title: "Overview", url: "/superadmin", icon: LayoutDashboard },
@@ -85,6 +86,7 @@ export function SuperadminSidebar({
       </SidebarContent>
       <SidebarFooter>
         <div className="space-y-2 px-2 pb-2">
+          <ThemeToggle className="w-full" />
           <div>
             <p className="truncate text-sm font-medium">{name}</p>
             <p className="truncate text-xs text-muted-foreground">{email}</p>

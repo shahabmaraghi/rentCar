@@ -50,8 +50,8 @@ export default async function InvoicePage({
     <FinanceFrame title={invoice.number}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">{invoice.number}</h1>
-          <p className="mt-1 text-gray-600">
+          <h1 className="text-2xl font-bold text-foreground">{invoice.number}</h1>
+          <p className="mt-1 text-muted-foreground">
             {invoice.booking.vehicle.modelName} · {renterName}
           </p>
         </div>

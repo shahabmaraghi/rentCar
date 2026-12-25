@@ -3,6 +3,7 @@ import { isAdmin } from "@/lib/roles";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Separator } from "@/components/ui/separator";
 import {
   Breadcrumb,
@@ -61,6 +62,9 @@ export default async function SettingsLayout({
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
+        <div className="ml-auto">
+          <ThemeToggle />
+        </div>
       </header>
       <div className="mt-6 space-y-6 px-6 pb-16 md:block">
         <div className="flex flex-col md:gap-6 space-y-8 lg:flex-row lg:space-x-12 lg:space-y-0">

@@ -36,10 +36,10 @@ export default function AdminStatsCharts({
   return (
     <section className="flex flex-col gap-4">
       <div>
-        <h2 className="text-lg font-semibold text-gray-900">
+        <h2 className="text-lg font-semibold text-foreground">
           Platform statistics
         </h2>
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-muted-foreground">
           Counts for the whole fleet.
         </p>
       </div>

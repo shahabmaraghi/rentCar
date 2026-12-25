@@ -231,12 +231,12 @@ export default function VehicleCreationForm({
                     className="outline-dashed outline-1 outline-slate-500"
                   >
                     <div className="flex items-center justify-center flex-col p-8 w-full ">
-                      <CloudUpload className="text-gray-500 w-10 h-10" />
-                      <p className="mb-1 text-sm text-gray-500 dark:text-gray-400">
+                      <CloudUpload className="text-muted-foreground w-10 h-10" />
+                      <p className="mb-1 text-sm text-muted-foreground">
                         <span className="font-semibold">Click to upload</span>
                         &nbsp; or drag and drop
                       </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                      <p className="text-xs text-muted-foreground">
                         PNG or JPG
                       </p>
                     </div>

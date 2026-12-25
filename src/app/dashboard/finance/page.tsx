@@ -30,11 +30,11 @@ export default async function FinancePage() {
 
   return (
     <FinanceFrame title="Finance">
-      <div className="rounded-lg bg-gradient-to-r from-[#e6ffe7] to-[#fffcef] p-6 border border-[#d9ffda]">
-        <h1 className="text-2xl font-bold text-gray-900">
+      <div className="rounded-lg bg-gradient-to-r from-brand-tint-2 to-background p-6 border">
+        <h1 className="text-2xl font-bold text-foreground">
           {summary.admin ? "Fleet finances" : "My finances"}
         </h1>
-        <p className="mt-1 text-gray-600">
+        <p className="mt-1 text-muted-foreground">
           {summary.admin
             ? "Invoices, payments, deposits, VAT, and charges across every rental."
             : "Invoices, payments, and deposits for your rentals."}

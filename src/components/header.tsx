@@ -6,6 +6,8 @@ import { authOptions } from "@/lib/auth";
 import { LayoutDashboard } from "lucide-react";
 import { getLandingPageContent } from "@/lib/cms";
 import { BrandLogo } from "@/components/brand-logo";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { MobileNav } from "@/components/mobile-nav";
 
 const Header = async () => {
   const [session, content] = await Promise.all([
@@ -13,57 +15,44 @@ const Header = async () => {
     getLandingPageContent(),
   ]);
 
+  const links = [
+    { href: "/demo", label: content.header.demoLabel },
+    { href: "/#features", label: content.header.featuresLabel },
+    { href: "/#how-it-works", label: content.header.howItWorksLabel },
+    { href: "/blog", label: content.header.blogLabel },
+  ];
+
   return (
-    <header className="border-b bg-white/80 backdrop-blur-sm sticky top-0 z-50">
-      <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-        <Link href={"/"} className="flex items-center">
-          <div className="relative w-10 h-10">
+    <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur-sm">
+      <div className="container mx-auto flex items-center justify-between gap-3 px-4 py-4">
+        <Link href={"/"} className="flex min-w-0 items-center">
+          <div className="relative h-10 w-10 shrink-0">
             <BrandLogo
               src={content.branding.logoUrl}
               alt={content.branding.siteName}
             />
           </div>
-          <span className="text-2xl font-extrabold bg-clip-text">
+          <span className="truncate text-2xl font-extrabold bg-clip-text">
             {content.branding.siteName}
           </span>
         </Link>
-        <nav className="flex items-center gap-3 md:gap-8">
-          <div className="hidden md:flex items-center space-x-8">
+
+        <nav className="hidden items-center gap-8 md:flex">
+          {links.map((link) => (
             <Link
-              href="/demo"
-              className="text-gray-600 hover:text-gray-900 transition-colors"
+              key={link.href}
+              href={link.href}
+              className="text-muted-foreground transition-colors hover:text-foreground"
             >
-              {content.header.demoLabel}
+              {link.label}
             </Link>
-            <Link
-              href="/#features"
-              className="text-gray-600 hover:text-gray-900 transition-colors"
-            >
-              {content.header.featuresLabel}
-            </Link>
-            <Link
-              href="/#how-it-works"
-              className="text-gray-600 hover:text-gray-900 transition-colors"
-            >
-              {content.header.howItWorksLabel}
-            </Link>
-            {false && (
-            <Link
-              href="/#open-source"
-              className="text-gray-600 hover:text-gray-900 transition-colors"
-            >
-              {content.header.openSourceLabel}
-            </Link>
-            )}
-            <Link
-              href="/blog"
-              className="text-gray-600 hover:text-gray-900 transition-colors"
-            >
-              {content.header.blogLabel}
-            </Link>
-          </div>
+          ))}
+        </nav>
+
+        <div className="hidden items-center gap-2 md:flex">
+          <ThemeToggle />
           {session ? (
-            <div className="flex items-center gap-2">
+            <>
               <Button variant="outline" asChild>
                 <Link href="/demo">{content.header.demoLabel}</Link>
               </Button>
@@ -72,9 +61,9 @@ const Header = async () => {
                   {content.header.dashboardLabel} <LayoutDashboard />
                 </Link>
               </Button>
-            </div>
+            </>
           ) : (
-            <div className="flex items-center gap-2">
+            <>
               <Button variant="outline" asChild>
                 <Link href="/demo">{content.header.demoLabel}</Link>
               </Button>
@@ -84,9 +73,20 @@ const Header = async () => {
               <Button asChild>
                 <Link href={"/register"}>{content.header.createAccountLabel}</Link>
               </Button>
-            </div>
+            </>
           )}
-        </nav>
+        </div>
+
+        <div className="flex items-center gap-2 md:hidden">
+          <ThemeToggle />
+          <MobileNav
+            links={links}
+            isAuthenticated={Boolean(session)}
+            signInLabel={content.header.signInLabel}
+            createAccountLabel={content.header.createAccountLabel}
+            dashboardLabel={content.header.dashboardLabel}
+          />
+        </div>
       </div>
     </header>
   );
