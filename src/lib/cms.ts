@@ -2,6 +2,15 @@ import { connection } from "next/server";
 import defaults from "@/lib/cms-defaults.json";
 import type { LandingPageContent } from "@/lib/cms-types";
 import { prisma } from "@/server/db";
+import {
+  fromStoredPage,
+  fromStoredPost,
+  loadCmsStore,
+  toStoredPage,
+  toStoredPost,
+  updateCmsStore,
+  usesSharedCmsStore,
+} from "@/server/cms-store";
 import type { BlogPost, CustomPage } from "@prisma/client";
 
 export const defaultLandingPage = defaults as LandingPageContent;
@@ -64,6 +73,11 @@ export async function getLandingPageContent(): Promise<LandingPageContent> {
   await connection();
 
   try {
+    if (usesSharedCmsStore()) {
+      const store = await loadCmsStore();
+      if (store.landing) return normalizeLandingPage(JSON.parse(store.landing));
+    }
+
     const row = await prisma.cmsLandingPage.findUnique({
       where: { id: "home" },
     });
@@ -80,27 +94,53 @@ export async function getLandingPageContent(): Promise<LandingPageContent> {
 export async function saveLandingPageContent(content: LandingPageContent) {
   const normalized = normalizeLandingPage(content);
 
-  await prisma.cmsLandingPage.upsert({
-    where: { id: "home" },
-    update: { content: JSON.stringify(normalized) },
-    create: { id: "home", content: JSON.stringify(normalized) },
-  });
+  if (usesSharedCmsStore()) {
+    await updateCmsStore((store) => ({
+      ...store,
+      landing: JSON.stringify(normalized),
+    }));
+  }
+
+  try {
+    await prisma.cmsLandingPage.upsert({
+      where: { id: "home" },
+      update: { content: JSON.stringify(normalized) },
+      create: { id: "home", content: JSON.stringify(normalized) },
+    });
+  } catch (error) {
+    if (!usesSharedCmsStore()) throw error;
+    console.error("Could not cache landing page content.", error);
+  }
 
   return normalized;
 }
 
 export async function listBlogPosts(): Promise<CmsBlogPost[]> {
   await connection();
+  if (usesSharedCmsStore()) {
+    const store = await loadCmsStore();
+    return store.posts.map(fromStoredPost);
+  }
   return prisma.blogPost.findMany();
 }
 
 export async function getBlogPostById(id: string) {
   await connection();
+  if (usesSharedCmsStore()) {
+    const store = await loadCmsStore();
+    const post = store.posts.find((item) => item.id === id);
+    return post ? fromStoredPost(post) : null;
+  }
   return prisma.blogPost.findUnique({ where: { id } });
 }
 
 export async function getBlogPostBySlug(slug: string) {
   await connection();
+  if (usesSharedCmsStore()) {
+    const store = await loadCmsStore();
+    const post = store.posts.find((item) => item.slug === slug);
+    return post ? fromStoredPost(post) : null;
+  }
   return prisma.blogPost.findUnique({ where: { slug } });
 }
 
@@ -144,6 +184,37 @@ export async function saveBlogPostRecord(post: {
     publishedAt: post.publishedAt,
   };
 
+  if (usesSharedCmsStore()) {
+    const existing = await getBlogPostById(post.id);
+    const now = new Date();
+    const saved: BlogPost = {
+      id: post.id,
+      ...data,
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+    };
+
+    await updateCmsStore((store) => ({
+      ...store,
+      posts: [
+        ...store.posts.filter((item) => item.id !== saved.id),
+        toStoredPost(saved),
+      ],
+    }));
+
+    try {
+      await prisma.blogPost.upsert({
+        where: { id: post.id },
+        update: data,
+        create: { id: post.id, ...data },
+      });
+    } catch (error) {
+      console.error("Could not cache the blog post in the local database.", error);
+    }
+
+    return saved;
+  }
+
   return prisma.blogPost.upsert({
     where: { id: post.id },
     update: data,
@@ -152,6 +223,19 @@ export async function saveBlogPostRecord(post: {
 }
 
 export async function deleteBlogPostRecord(id: string) {
+  if (usesSharedCmsStore()) {
+    await updateCmsStore((store) => ({
+      ...store,
+      posts: store.posts.filter((item) => item.id !== id),
+    }));
+    try {
+      await prisma.blogPost.deleteMany({ where: { id } });
+    } catch (error) {
+      console.error("Could not delete the cached blog post.", error);
+    }
+    return;
+  }
+
   await prisma.blogPost.delete({ where: { id } });
 }
 
@@ -171,7 +255,7 @@ export async function uniqueBlogSlug(desired: string, excludeId?: string) {
   let n = 2;
 
   while (true) {
-    const existing = await prisma.blogPost.findUnique({ where: { slug } });
+    const existing = await getBlogPostBySlug(slug);
     if (!existing || existing.id === excludeId) return slug;
     slug = `${base}-${n}`;
     n += 1;
@@ -231,12 +315,24 @@ export function assertPagePath(path: string) {
 
 export async function listCustomPages(): Promise<CmsCustomPage[]> {
   await connection();
+  if (usesSharedCmsStore()) {
+    const store = await loadCmsStore();
+    return store.pages.map(fromStoredPage);
+  }
   return prisma.customPage.findMany();
 }
 
 export async function listPublishedFooterPages() {
   await connection();
   try {
+    if (usesSharedCmsStore()) {
+      const store = await loadCmsStore();
+      return store.pages
+        .filter((page) => page.status === "published" && page.showInFooter)
+        .sort((a, b) => a.title.localeCompare(b.title))
+        .map((page) => ({ title: page.title, path: page.path }));
+    }
+
     return await prisma.customPage.findMany({
       where: { status: "published", showInFooter: true },
       orderBy: { title: "asc" },
@@ -250,11 +346,21 @@ export async function listPublishedFooterPages() {
 
 export async function getCustomPageById(id: string) {
   await connection();
+  if (usesSharedCmsStore()) {
+    const store = await loadCmsStore();
+    const page = store.pages.find((item) => item.id === id);
+    return page ? fromStoredPage(page) : null;
+  }
   return prisma.customPage.findUnique({ where: { id } });
 }
 
 export async function getCustomPageByPath(path: string) {
   await connection();
+  if (usesSharedCmsStore()) {
+    const store = await loadCmsStore();
+    const page = store.pages.find((item) => item.path === path);
+    return page ? fromStoredPage(page) : null;
+  }
   return prisma.customPage.findUnique({ where: { path } });
 }
 
@@ -280,6 +386,37 @@ export async function saveCustomPageRecord(page: {
     metaDescription: page.metaDescription,
   };
 
+  if (usesSharedCmsStore()) {
+    const existing = await getCustomPageById(page.id);
+    const now = new Date();
+    const saved: CustomPage = {
+      id: page.id,
+      ...data,
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+    };
+
+    await updateCmsStore((store) => ({
+      ...store,
+      pages: [
+        ...store.pages.filter((item) => item.id !== saved.id),
+        toStoredPage(saved),
+      ],
+    }));
+
+    try {
+      await prisma.customPage.upsert({
+        where: { id: page.id },
+        update: data,
+        create: { id: page.id, ...data },
+      });
+    } catch (error) {
+      console.error("Could not cache the custom page in the local database.", error);
+    }
+
+    return saved;
+  }
+
   return prisma.customPage.upsert({
     where: { id: page.id },
     update: data,
@@ -288,11 +425,24 @@ export async function saveCustomPageRecord(page: {
 }
 
 export async function deleteCustomPageRecord(id: string) {
+  if (usesSharedCmsStore()) {
+    await updateCmsStore((store) => ({
+      ...store,
+      pages: store.pages.filter((item) => item.id !== id),
+    }));
+    try {
+      await prisma.customPage.deleteMany({ where: { id } });
+    } catch (error) {
+      console.error("Could not delete the cached custom page.", error);
+    }
+    return;
+  }
+
   await prisma.customPage.delete({ where: { id } });
 }
 
 export async function assertUniquePagePath(path: string, excludeId?: string) {
-  const existing = await prisma.customPage.findUnique({ where: { path } });
+  const existing = await getCustomPageByPath(path);
   if (existing && existing.id !== excludeId) {
     throw new Error("That URL is already used by another page.");
   }

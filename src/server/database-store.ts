@@ -27,6 +27,7 @@ type RemoteSnapshot = {
 
 let lastRemoteVersion = 0;
 let lockChain = Promise.resolve();
+let hydratedFromRemote = false;
 
 function sqliteFileUrl(filePath: string) {
   return `file:${filePath.replace(/\\/g, "/")}`;
@@ -153,10 +154,16 @@ export async function hydrateDatabase() {
 
   mkdirSync("/tmp", { recursive: true });
 
-  const remote = await downloadRemoteSnapshot();
+  let remote = await downloadRemoteSnapshot();
+  for (let attempt = 0; !remote && attempt < 3; attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
+    remote = await downloadRemoteSnapshot();
+  }
+
   if (remote) {
     writeDatabaseFile(TARGET, remote.bytes);
     lastRemoteVersion = remote.version;
+    hydratedFromRemote = true;
     const databaseUrl = sqliteFileUrl(TARGET);
     await syncAndPersistSchema(databaseUrl);
     return databaseUrl;
@@ -197,6 +204,7 @@ export async function refreshDatabaseIfNeeded(
   writeDatabaseFile(filePath, remote.bytes);
   await client.$connect();
   lastRemoteVersion = remote.version;
+  hydratedFromRemote = true;
   await syncAndPersistSchema(databaseUrl);
 }
 
@@ -207,6 +215,12 @@ export async function persistDatabase(databaseUrl: string) {
   const client = configureCloudinary();
   if (!filePath || !client || !existsSync(filePath)) {
     throw new Error("Production database could not be saved.");
+  }
+
+  if (!hydratedFromRemote) {
+    throw new Error(
+      "Refusing to overwrite the production database from a fallback copy."
+    );
   }
 
   copyFileSync(filePath, SNAPSHOT);
