@@ -91,37 +91,20 @@ export function fromStoredPage(page: StoredCustomPage): CustomPage {
   };
 }
 
-function isNotFound(error: unknown) {
-  const record = error as { http_code?: number; error?: { http_code?: number } };
-  return record?.http_code === 404 || record?.error?.http_code === 404;
-}
+let cachedStore: { expiresAt: number; store: CmsStore } | null = null;
 
 async function downloadJson(publicId: string): Promise<CmsStore | null> {
   const client = configureCloudinary();
   if (!client) return null;
 
-  let resource;
-  try {
-    resource = await client.api.resource(publicId, {
-      resource_type: "raw",
-      type: "authenticated",
-    });
-  } catch (error) {
-    if (isNotFound(error)) return null;
-    throw error;
-  }
-
-  const signed = client.utils.private_download_url(
-    resource.public_id,
-    resource.format || "json",
-    {
-      resource_type: "raw",
-      type: "authenticated",
-      expires_at: Math.floor(Date.now() / 1000) + 120,
-    }
-  );
+  const signed = client.utils.private_download_url(publicId, "json", {
+    resource_type: "raw",
+    type: "authenticated",
+    expires_at: Math.floor(Date.now() / 1000) + 120,
+  });
 
   const response = await fetch(signed, { cache: "no-store" });
+  if (response.status === 404) return null;
   if (!response.ok) {
     throw new Error("CMS store could not be downloaded.");
   }
@@ -173,22 +156,40 @@ async function exportPrismaStore(): Promise<CmsStore> {
 }
 
 export async function loadCmsStore(): Promise<CmsStore> {
+  if (cachedStore && cachedStore.expiresAt > Date.now()) {
+    return cachedStore.store;
+  }
+
   let lastError: unknown;
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
       const remote = await downloadJson(`${STORE_PUBLIC_ID}.json`);
-      if (remote) return remote;
+      if (remote) {
+        cachedStore = { store: remote, expiresAt: Date.now() + 5000 };
+        return remote;
+      }
 
       const backup = await downloadJson(`${BACKUP_PUBLIC_ID}.json`);
-      if (backup) return backup;
+      if (backup) {
+        cachedStore = { store: backup, expiresAt: Date.now() + 5000 };
+        return backup;
+      }
 
       const exported = await exportPrismaStore();
       if (exported.posts.length || exported.pages.length || exported.landing) {
-        await uploadJson(STORE_PUBLIC_ID, exported);
+        try {
+          await uploadJson(STORE_PUBLIC_ID, exported);
+        } catch (error) {
+          console.error("Could not bootstrap the shared CMS store.", error);
+        }
+        cachedStore = { store: exported, expiresAt: Date.now() + 5000 };
         return exported;
       }
-      return emptyStore();
+
+      const empty = emptyStore();
+      cachedStore = { store: empty, expiresAt: Date.now() + 5000 };
+      return empty;
     } catch (error) {
       lastError = error;
       await new Promise((resolve) => setTimeout(resolve, 300 * (attempt + 1)));
@@ -216,6 +217,7 @@ export async function updateCmsStore(
       await uploadJson(BACKUP_PUBLIC_ID, current);
     }
     await uploadJson(STORE_PUBLIC_ID, next);
+    cachedStore = { store: next, expiresAt: Date.now() + 5000 };
     return next;
   });
 }

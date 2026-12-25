@@ -74,8 +74,8 @@ export async function getLandingPageContent(): Promise<LandingPageContent> {
 
   try {
     if (usesSharedCmsStore()) {
-      const store = await loadCmsStore();
-      if (store.landing) return normalizeLandingPage(JSON.parse(store.landing));
+      const store = await readSharedStore();
+      if (store?.landing) return normalizeLandingPage(JSON.parse(store.landing));
     }
 
     const row = await prisma.cmsLandingPage.findUnique({
@@ -115,11 +115,48 @@ export async function saveLandingPageContent(content: LandingPageContent) {
   return normalized;
 }
 
+async function readSharedStore() {
+  try {
+    return await loadCmsStore();
+  } catch (error) {
+    console.error("Could not load the shared CMS store.", error);
+    return null;
+  }
+}
+
+async function rememberPage(page: CustomPage) {
+  if (!usesSharedCmsStore()) return;
+  try {
+    await updateCmsStore((store) => ({
+      ...store,
+      pages: store.pages.some((item) => item.id === page.id || item.path === page.path)
+        ? store.pages
+        : [...store.pages, toStoredPage(page)],
+    }));
+  } catch (error) {
+    console.error("Could not copy the custom page into the shared CMS store.", error);
+  }
+}
+
+async function rememberPost(post: BlogPost) {
+  if (!usesSharedCmsStore()) return;
+  try {
+    await updateCmsStore((store) => ({
+      ...store,
+      posts: store.posts.some((item) => item.id === post.id || item.slug === post.slug)
+        ? store.posts
+        : [...store.posts, toStoredPost(post)],
+    }));
+  } catch (error) {
+    console.error("Could not copy the blog post into the shared CMS store.", error);
+  }
+}
+
 export async function listBlogPosts(): Promise<CmsBlogPost[]> {
   await connection();
   if (usesSharedCmsStore()) {
-    const store = await loadCmsStore();
-    return store.posts.map(fromStoredPost);
+    const store = await readSharedStore();
+    if (store?.posts.length) return store.posts.map(fromStoredPost);
   }
   return prisma.blogPost.findMany();
 }
@@ -127,21 +164,25 @@ export async function listBlogPosts(): Promise<CmsBlogPost[]> {
 export async function getBlogPostById(id: string) {
   await connection();
   if (usesSharedCmsStore()) {
-    const store = await loadCmsStore();
-    const post = store.posts.find((item) => item.id === id);
-    return post ? fromStoredPost(post) : null;
+    const store = await readSharedStore();
+    const post = store?.posts.find((item) => item.id === id);
+    if (post) return fromStoredPost(post);
   }
-  return prisma.blogPost.findUnique({ where: { id } });
+  const local = await prisma.blogPost.findUnique({ where: { id } });
+  if (local) await rememberPost(local);
+  return local;
 }
 
 export async function getBlogPostBySlug(slug: string) {
   await connection();
   if (usesSharedCmsStore()) {
-    const store = await loadCmsStore();
-    const post = store.posts.find((item) => item.slug === slug);
-    return post ? fromStoredPost(post) : null;
+    const store = await readSharedStore();
+    const post = store?.posts.find((item) => item.slug === slug);
+    if (post) return fromStoredPost(post);
   }
-  return prisma.blogPost.findUnique({ where: { slug } });
+  const local = await prisma.blogPost.findUnique({ where: { slug } });
+  if (local) await rememberPost(local);
+  return local;
 }
 
 export async function saveBlogPostRecord(post: {
@@ -316,8 +357,8 @@ export function assertPagePath(path: string) {
 export async function listCustomPages(): Promise<CmsCustomPage[]> {
   await connection();
   if (usesSharedCmsStore()) {
-    const store = await loadCmsStore();
-    return store.pages.map(fromStoredPage);
+    const store = await readSharedStore();
+    if (store?.pages.length) return store.pages.map(fromStoredPage);
   }
   return prisma.customPage.findMany();
 }
@@ -326,8 +367,11 @@ export async function listPublishedFooterPages() {
   await connection();
   try {
     if (usesSharedCmsStore()) {
-      const store = await loadCmsStore();
-      return store.pages
+      const store = await readSharedStore();
+      const pages = store?.pages.length
+        ? store.pages
+        : await prisma.customPage.findMany();
+      return pages
         .filter((page) => page.status === "published" && page.showInFooter)
         .sort((a, b) => a.title.localeCompare(b.title))
         .map((page) => ({ title: page.title, path: page.path }));
@@ -347,21 +391,25 @@ export async function listPublishedFooterPages() {
 export async function getCustomPageById(id: string) {
   await connection();
   if (usesSharedCmsStore()) {
-    const store = await loadCmsStore();
-    const page = store.pages.find((item) => item.id === id);
-    return page ? fromStoredPage(page) : null;
+    const store = await readSharedStore();
+    const page = store?.pages.find((item) => item.id === id);
+    if (page) return fromStoredPage(page);
   }
-  return prisma.customPage.findUnique({ where: { id } });
+  const local = await prisma.customPage.findUnique({ where: { id } });
+  if (local) await rememberPage(local);
+  return local;
 }
 
 export async function getCustomPageByPath(path: string) {
   await connection();
   if (usesSharedCmsStore()) {
-    const store = await loadCmsStore();
-    const page = store.pages.find((item) => item.path === path);
-    return page ? fromStoredPage(page) : null;
+    const store = await readSharedStore();
+    const page = store?.pages.find((item) => item.path === path);
+    if (page) return fromStoredPage(page);
   }
-  return prisma.customPage.findUnique({ where: { path } });
+  const local = await prisma.customPage.findUnique({ where: { path } });
+  if (local) await rememberPage(local);
+  return local;
 }
 
 export async function saveCustomPageRecord(page: {

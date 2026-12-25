@@ -78,18 +78,15 @@ function writeDatabaseFile(target: string, bytes: Buffer) {
   }
 }
 
-async function getRemoteResource() {
-  const client = configureCloudinary();
-  if (!client) return null;
+let lastRemoteCheckAt = 0;
+let lastRemoteHash = "";
 
-  try {
-    return await client.api.resource(REMOTE_PUBLIC_ID, {
-      resource_type: "raw",
-      type: "authenticated",
-    });
-  } catch {
-    return null;
+function hashBytes(bytes: Buffer) {
+  let hash = 0;
+  for (const value of bytes) {
+    hash = (hash * 31 + value) >>> 0;
   }
+  return `${bytes.length}:${hash}`;
 }
 
 async function downloadRemoteSnapshot(
@@ -98,24 +95,16 @@ async function downloadRemoteSnapshot(
   const client = configureCloudinary();
   if (!client) return null;
 
+  if (knownVersion && Date.now() - lastRemoteCheckAt < 4000) {
+    return { version: knownVersion, bytes: Buffer.alloc(0) };
+  }
+
   try {
-    const resource = await getRemoteResource();
-    if (!resource) return null;
-
-    const version = Number(resource.version) || 0;
-    if (knownVersion && version === knownVersion) {
-      return { version, bytes: Buffer.alloc(0) };
-    }
-
-    const signed = client.utils.private_download_url(
-      resource.public_id,
-      resource.format || "db",
-      {
-        resource_type: "raw",
-        type: "authenticated",
-        expires_at: Math.floor(Date.now() / 1000) + 120,
-      }
-    );
+    const signed = client.utils.private_download_url(REMOTE_PUBLIC_ID, "db", {
+      resource_type: "raw",
+      type: "authenticated",
+      expires_at: Math.floor(Date.now() / 1000) + 120,
+    });
 
     const response = await fetch(signed, { cache: "no-store" });
     if (!response.ok) return null;
@@ -123,7 +112,14 @@ async function downloadRemoteSnapshot(
     const bytes = Buffer.from(await response.arrayBuffer());
     if (!isSqlite(bytes)) return null;
 
-    return { version, bytes };
+    lastRemoteCheckAt = Date.now();
+    const hash = hashBytes(bytes);
+    if (knownVersion && hash === lastRemoteHash) {
+      return { version: knownVersion, bytes: Buffer.alloc(0) };
+    }
+
+    lastRemoteHash = hash;
+    return { version: Date.now(), bytes };
   } catch {
     return null;
   }
@@ -163,6 +159,8 @@ export async function hydrateDatabase() {
   if (remote) {
     writeDatabaseFile(TARGET, remote.bytes);
     lastRemoteVersion = remote.version;
+    lastRemoteHash = hashBytes(remote.bytes);
+    lastRemoteCheckAt = Date.now();
     hydratedFromRemote = true;
     const databaseUrl = sqliteFileUrl(TARGET);
     await syncAndPersistSchema(databaseUrl);
@@ -204,6 +202,7 @@ export async function refreshDatabaseIfNeeded(
   writeDatabaseFile(filePath, remote.bytes);
   await client.$connect();
   lastRemoteVersion = remote.version;
+  if (remote.bytes.length) lastRemoteHash = hashBytes(remote.bytes);
   hydratedFromRemote = true;
   await syncAndPersistSchema(databaseUrl);
 }
