@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CmsImageField } from "@/components/cms/image-field";
 import type { LandingPageContent } from "@/lib/cms-types";
 import { saveLandingPageAction } from "../actions";
+import { HomepageBlocksEditor } from "./homepage-blocks-editor";
 
 const sections = [
   { id: "branding", label: "Branding & SEO" },
@@ -21,6 +22,7 @@ const sections = [
   { id: "benefits", label: "Benefits" },
   { id: "opensource", label: "Open source" },
   { id: "cta", label: "Call to action" },
+  { id: "blocks", label: "Homepage blocks" },
 ] as const;
 
 function Field({
@@ -525,6 +527,16 @@ export default function LandingEditor({
             ))}
           </CardContent>
         </Card>
+      ) : null}
+
+      {section === "blocks" ? (
+        <HomepageBlocksEditor
+          blocks={content.blocks ?? []}
+          layout={content.layout ?? []}
+          onChange={({ blocks, layout }) =>
+            setContent((current) => ({ ...current, blocks, layout }))
+          }
+        />
       ) : null}
 
       {section === "cta" ? (

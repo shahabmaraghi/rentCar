@@ -16,7 +16,9 @@ export default async function LandingCmsPage() {
       <div>
         <h1 className="text-3xl font-bold">Landing page</h1>
         <p className="text-muted-foreground">
-          Edit the homepage logo, hero, features, footer, and other public copy.
+          Edit the homepage logo, hero, features, footer, and extra homepage
+          blocks such as sliders, videos, HTML, and text. Set the exact
+          priority of every homepage section, including the existing blocks.
         </p>
       </div>
       <LandingEditor initialContent={content} />
