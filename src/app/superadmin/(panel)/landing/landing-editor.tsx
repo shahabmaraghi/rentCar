@@ -105,7 +105,7 @@ export default function LandingEditor({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-24">
       <div className="flex flex-wrap gap-2">
         {sections.map((item) => (
           <Button
@@ -574,11 +574,13 @@ export default function LandingEditor({
         </Card>
       ) : null}
 
-      <div className="flex justify-end">
-        <Button onClick={() => void save()} disabled={saving}>
-          {saving ? <LoaderCircle className="animate-spin" /> : null}
-          Save landing page
-        </Button>
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 px-4 py-3 backdrop-blur md:left-[var(--sidebar-width)] md:px-6">
+        <div className="flex justify-end">
+          <Button type="button" onClick={() => void save()} disabled={saving}>
+            {saving ? <LoaderCircle className="animate-spin" /> : null}
+            Save landing page
+          </Button>
+        </div>
       </div>
     </div>
   );

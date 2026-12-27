@@ -1,7 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronDown,
+  ChevronRight,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -92,8 +99,16 @@ export function HomepageBlocksEditor({
     layout: HomepageLayoutItem[];
   }) => void;
 }) {
-  const [editingIds, setEditingIds] = useState<string[]>([]);
+  const [expandedIds, setExpandedIds] = useState<string[]>([]);
   const orderedLayout = sortHomepageLayout(syncHomepageLayout(layout, blocks));
+
+  const toggleExpanded = (id: string) => {
+    setExpandedIds((current) =>
+      current.includes(id)
+        ? current.filter((itemId) => itemId !== id)
+        : [...current, id]
+    );
+  };
 
   const commit = (nextBlocks: HomepageBlock[], nextLayout: HomepageLayoutItem[]) => {
     const synced = assignHomepageLayoutPriorities(
@@ -148,9 +163,9 @@ export function HomepageBlocksEditor({
         },
       ]
     );
-    if (type === "html") {
-      setEditingIds((current) => [...current, block.id]);
-    }
+    setExpandedIds((current) =>
+      current.includes(block.id) ? current : [...current, block.id]
+    );
   };
 
   const deleteBlock = (block: HomepageBlock) => {
@@ -160,7 +175,7 @@ export function HomepageBlocksEditor({
       blocks.filter((item) => item.id !== block.id),
       orderedLayout.filter((item) => item.id !== block.id)
     );
-    setEditingIds((current) => current.filter((id) => id !== block.id));
+    setExpandedIds((current) => current.filter((id) => id !== block.id));
   };
 
   return (
@@ -173,9 +188,9 @@ export function HomepageBlocksEditor({
           <p className="text-sm text-muted-foreground">
             Set the exact priority of every homepage section, including the
             existing Hero, How it works, Features, Benefits, Open source, and
-            Call to action blocks. 1st is shown first. Add a slider, text,
-            image, button, video, or HTML block, then place it anywhere in that
-            order.
+            Call to action blocks. 1st is shown first. Click a block to expand
+            it. Add a slider, text, image, button, video, or HTML block, then
+            place it anywhere in that order.
           </p>
           <div className="flex flex-wrap gap-2">
             {HOMEPAGE_BLOCK_TYPES.map((type) => (
@@ -198,22 +213,47 @@ export function HomepageBlocksEditor({
           item.kind === "block"
             ? blocks.find((entry) => entry.id === item.id)
             : undefined;
-        const isHtml = block?.type === "html";
-        const isEditing = !isHtml || (block ? editingIds.includes(block.id) : false);
+        const isExpanded = expandedIds.includes(item.id);
         const title =
           item.kind === "builtin"
             ? builtinHomepageSectionLabels[item.id as BuiltinHomepageSection]
             : block
               ? homepageBlockLabels[block.type]
               : "Homepage block";
+        const subtitle =
+          item.kind === "builtin"
+            ? "Existing homepage section"
+            : block?.title.trim() || (block?.type === "html" ? "Untitled HTML block" : "Untitled block");
 
         return (
-          <Card key={item.id}>
+          <Card key={item.id} className={isExpanded ? "gap-4" : "gap-0"}>
             <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
-              <CardTitle>
-                {title} · {priorityLabel(index + 1)}
-              </CardTitle>
-              <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                aria-expanded={isExpanded}
+                aria-controls={`homepage-block-${item.id}`}
+                onClick={() => toggleExpanded(item.id)}
+              >
+                {isExpanded ? (
+                  <ChevronDown className="size-4 shrink-0" />
+                ) : (
+                  <ChevronRight className="size-4 shrink-0" />
+                )}
+                <span className="min-w-0">
+                  <CardTitle>
+                    {title} · {priorityLabel(index + 1)}
+                  </CardTitle>
+                  <span className="mt-1 block truncate text-sm font-normal text-muted-foreground">
+                    {subtitle}
+                    {item.enabled ? "" : " · Hidden"}
+                  </span>
+                </span>
+              </button>
+              <div
+                className="flex flex-wrap items-center gap-2"
+                onClick={(event) => event.stopPropagation()}
+              >
                 <div className="flex items-center gap-2 pr-2">
                   <Switch
                     checked={item.enabled}
@@ -243,23 +283,6 @@ export function HomepageBlocksEditor({
                 >
                   <ArrowDown />
                 </Button>
-                {isHtml && block ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() =>
-                      setEditingIds((current) =>
-                        current.includes(block.id)
-                          ? current.filter((id) => id !== block.id)
-                          : [...current, block.id]
-                      )
-                    }
-                  >
-                    <Pencil />
-                    {isEditing ? "Done" : "Edit"}
-                  </Button>
-                ) : null}
                 {block ? (
                   <Button
                     type="button"
@@ -273,79 +296,76 @@ export function HomepageBlocksEditor({
                 ) : null}
               </div>
             </CardHeader>
-            <CardContent className="grid gap-4">
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
-                  <Label>Priority</Label>
-                  <Select
-                    value={String(index + 1)}
-                    onValueChange={(value) =>
-                      commit(
-                        blocks,
-                        moveHomepageLayoutItemToPriority(
-                          orderedLayout,
-                          item.id,
-                          Number(value)
+            {isExpanded ? (
+              <CardContent id={`homepage-block-${item.id}`} className="grid gap-4">
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label>Priority</Label>
+                    <Select
+                      value={String(index + 1)}
+                      onValueChange={(value) =>
+                        commit(
+                          blocks,
+                          moveHomepageLayoutItemToPriority(
+                            orderedLayout,
+                            item.id,
+                            Number(value)
+                          )
                         )
-                      )
-                    }
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Choose priority" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {orderedLayout.map((_, priorityIndex) => (
-                        <SelectItem
-                          key={`${item.id}-priority-${priorityIndex + 1}`}
-                          value={String(priorityIndex + 1)}
-                        >
-                          {priorityLabel(priorityIndex + 1)} on the homepage
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <p className="text-xs text-muted-foreground">
-                    1st is shown first on the homepage.
-                  </p>
+                      }
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Choose priority" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {orderedLayout.map((_, priorityIndex) => (
+                          <SelectItem
+                            key={`${item.id}-priority-${priorityIndex + 1}`}
+                            value={String(priorityIndex + 1)}
+                          >
+                            {priorityLabel(priorityIndex + 1)} on the homepage
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-muted-foreground">
+                      1st is shown first on the homepage.
+                    </p>
+                  </div>
+                  {block ? (
+                    <Field
+                      label="Section title"
+                      value={block.title}
+                      onChange={(value) => updateBlock(block.id, { title: value })}
+                    />
+                  ) : (
+                    <div className="space-y-2">
+                      <Label>Section</Label>
+                      <p className="rounded-md border px-3 py-2 text-sm">
+                        Existing homepage section. Edit its content in the matching
+                        tab above.
+                      </p>
+                    </div>
+                  )}
                 </div>
-                {block && isEditing ? (
-                  <Field
-                    label="Section title"
-                    value={block.title}
-                    onChange={(value) => updateBlock(block.id, { title: value })}
-                  />
-                ) : block ? (
-                  <div className="space-y-2">
-                    <Label>Section title</Label>
-                    <p className="rounded-md border px-3 py-2 text-sm">
-                      {block.title.trim() || "Untitled HTML block"}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    <Label>Section</Label>
-                    <p className="rounded-md border px-3 py-2 text-sm">
-                      Existing homepage section. Edit its content in the matching
-                      tab above.
-                    </p>
-                  </div>
-                )}
-              </div>
 
-              {block && isHtml && !isEditing ? (
-                <div className="space-y-2">
-                  <Label>HTML preview</Label>
-                  <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
-                    {htmlPreview(block.content) || "No HTML content yet."}
-                  </p>
-                </div>
-              ) : block ? (
-                <BlockFields
-                  block={block}
-                  onChange={(patch) => updateBlock(block.id, patch)}
-                />
-              ) : null}
-            </CardContent>
+                {block?.type === "html" ? (
+                  <div className="space-y-2">
+                    <Label>HTML preview</Label>
+                    <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+                      {htmlPreview(block.content) || "No HTML content yet."}
+                    </p>
+                  </div>
+                ) : null}
+
+                {block ? (
+                  <BlockFields
+                    block={block}
+                    onChange={(patch) => updateBlock(block.id, patch)}
+                  />
+                ) : null}
+              </CardContent>
+            ) : null}
           </Card>
         );
       })}
