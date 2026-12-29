@@ -31,6 +31,7 @@ import { useState } from "react";
 import { userLoginSchema } from "@/schemas/user.schema";
 import { toast } from "sonner";
 import { Separator } from "@/components/ui/separator";
+import { postLoginPath } from "@/lib/roles";
 
 const LoginForm = ({
   callbackUrl = "/dashboard",
@@ -83,7 +84,9 @@ const LoginForm = ({
         richColors: true,
       });
 
-      router.replace(callbackUrl || "/dashboard");
+      const sessionResponse = await fetch("/api/auth/session");
+      const session = await sessionResponse.json();
+      router.replace(postLoginPath(session?.user?.roles, callbackUrl));
     } catch (error) {
       toast.error("Something went wrong", {
         richColors: true,

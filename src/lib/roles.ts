@@ -13,3 +13,8 @@ export function safeCallbackUrl(value: string | undefined) {
 
   return value;
 }
+
+export function postLoginPath(roles: unknown, callbackUrl?: string) {
+  if (isAdmin(roles)) return "/dashboard";
+  return safeCallbackUrl(callbackUrl);
+}

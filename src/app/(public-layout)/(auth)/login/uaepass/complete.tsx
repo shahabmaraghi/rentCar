@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
-import { safeCallbackUrl } from "@/lib/roles";
+import { postLoginPath } from "@/lib/roles";
 
 export function CompleteUaePassLogin() {
   const params = useSearchParams();
@@ -12,21 +12,24 @@ export function CompleteUaePassLogin() {
 
   useEffect(() => {
     const ticket = params.get("ticket");
-    const next = safeCallbackUrl(params.get("next") ?? undefined);
+    const requestedNext = params.get("next") ?? undefined;
     if (!ticket) {
       router.replace("/login?uaepass=failed");
       return;
     }
 
     let active = true;
-    signIn("uaepass", { ticket, redirect: false }).then((result) => {
+    signIn("uaepass", { ticket, redirect: false }).then(async (result) => {
       if (!active) return;
       if (!result || result.error) {
         setMessage("UAE PASS could not complete the login.");
         router.replace("/login?uaepass=failed");
         return;
       }
-      router.replace(next);
+      const sessionResponse = await fetch("/api/auth/session");
+      const session = await sessionResponse.json();
+      if (!active) return;
+      router.replace(postLoginPath(session?.user?.roles, requestedNext));
       router.refresh();
     });
 

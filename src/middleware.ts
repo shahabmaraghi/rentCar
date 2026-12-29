@@ -1,7 +1,7 @@
 import { getToken } from "next-auth/jwt";
 import { NextRequest, NextResponse } from "next/server";
 import { authSecret } from "@/lib/auth-secret";
-import { isAdmin, isSuperAdmin, safeCallbackUrl } from "@/lib/roles";
+import { isAdmin, isSuperAdmin, postLoginPath } from "@/lib/roles";
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -66,7 +66,8 @@ export async function middleware(request: NextRequest) {
   }
 
   if (pathname == "/login" || pathname === "/register") {
-    const callbackUrl = safeCallbackUrl(
+    const callbackUrl = postLoginPath(
+      roles,
       request.nextUrl.searchParams.get("callbackUrl") ?? undefined
     );
     return NextResponse.redirect(new URL(callbackUrl, request.url));
