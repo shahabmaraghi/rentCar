@@ -63,6 +63,10 @@ model Vehicle {
   description String   @default("")
   dailyRateAed Float    @default(180)
   depositAed   Float    @default(1000)
+  includedKmPerDay Float @default(250)
+  extraKmRateAed Float  @default(2)
+  lateFeePerHourAed Float @default(50)
+  fuelUnitPriceAed Float @default(20)
   ownerId     String
   tarsVehicleDid String?
   createdAt   DateTime @default(now())
@@ -91,6 +95,11 @@ model Booking {
   vehicleId   String
   status      Int      @default(0)
   tarsContractDid String?
+  odometerOut Float?
+  odometerIn  Float?
+  fuelOut     Float?
+  fuelIn      Float?
+  actualReturnAt DateTime?
   createdAt   DateTime @default(now())
   user        User     @relation("FleetBookings", fields: [userId], references: [id])
   renter      User?    @relation("RenterBookings", fields: [renterId], references: [id])
@@ -162,6 +171,7 @@ model RentalPayment {
   status    String   @default("completed")
   provider  String   @default("manual")
   reference String   @default("")
+  transactionId String @default("")
   note      String   @default("")
   paidAt    DateTime @default(now())
   invoice   Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)

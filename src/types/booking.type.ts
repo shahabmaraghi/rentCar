@@ -13,4 +13,6 @@ export type VehicleDetails = {
 
 export type BookingWithVehicle = Booking & {
   vehicleDetails: VehicleDetails;
+  invoiceId?: string | null;
+  invoiceNumber?: string | null;
 };

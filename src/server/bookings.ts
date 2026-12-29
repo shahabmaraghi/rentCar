@@ -21,9 +21,13 @@ function toBooking(booking: Booking) {
   };
 }
 
-function toBookingWithVehicle(booking: Booking & { vehicle: Vehicle }) {
+function toBookingWithVehicle(
+  booking: Booking & { vehicle: Vehicle; invoice?: { id: string; number: string } | null }
+) {
   return {
     ...toBooking(booking),
+    invoiceId: booking.invoice?.id ?? null,
+    invoiceNumber: booking.invoice?.number ?? null,
     vehicleDetails: {
       modelName: booking.vehicle.modelName,
       color: booking.vehicle.color,
@@ -73,7 +77,7 @@ export async function getBookingsByUserId(
     prisma.booking.count({ where }),
     prisma.booking.findMany({
       where,
-      include: { vehicle: true },
+      include: { vehicle: true, invoice: { select: { id: true, number: true } } },
       orderBy: { createdAt: "desc" },
       skip: (pageNumber - 1) * pageSize,
       take: pageSize,

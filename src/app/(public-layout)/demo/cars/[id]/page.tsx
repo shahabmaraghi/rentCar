@@ -50,6 +50,14 @@ export default async function DemoCarPage({
             <dt className="text-muted-foreground">Security deposit</dt>
             <dd>{formatAed(vehicle.depositAed ?? 0)}</dd>
           </div>
+          <div>
+            <dt className="text-muted-foreground">Included kilometers</dt>
+            <dd>{vehicle.includedKmPerDay ?? 250} km / day</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Extra kilometer</dt>
+            <dd>{formatAed(vehicle.extraKmRateAed ?? 2)}</dd>
+          </div>
         </dl>
       </div>
       <DemoDateForm vehicleId={vehicle.id} />

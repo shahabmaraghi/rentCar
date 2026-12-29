@@ -70,7 +70,20 @@ export default async function RentalContractPage({
           <p>
             {booking.vehicle.color} · {booking.vehicle.plateNumber}
           </p>
-          {invoice ? <p>Total due {formatAed(invoice.totalAed)}</p> : null}
+          {invoice ? (
+            <>
+              <p>Invoice {invoice.number}</p>
+              <p>Total due {formatAed(invoice.totalAed)}</p>
+              <p>
+                <Link
+                  href={`/dashboard/finance/invoices/${invoice.id}`}
+                  className="text-primary hover:underline"
+                >
+                  Open the customer invoice
+                </Link>
+              </p>
+            </>
+          ) : null}
           {booking.contract?.failureReason && !signed ? (
             <p className="text-muted-foreground">{booking.contract.failureReason}</p>
           ) : null}

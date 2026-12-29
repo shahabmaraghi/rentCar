@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { Badge } from "@/components/ui/badge";
 import { formatAed, listPayments, statusLabel } from "@/server/finance";
+import { paymentTransactionId } from "@/lib/invoice-lines";
 import { formatDateTime } from "@/lib/utils";
 import { FinanceFrame } from "../finance-frame";
 import type { Metadata } from "next";
@@ -35,7 +36,7 @@ export default async function PaymentsPage() {
                 <th className="px-4 py-3 font-medium">Invoice</th>
                 <th className="px-4 py-3 font-medium">Vehicle</th>
                 <th className="px-4 py-3 font-medium">Method</th>
-                <th className="px-4 py-3 font-medium">Reference</th>
+                <th className="px-4 py-3 font-medium">Transaction ID</th>
                 <th className="px-4 py-3 font-medium">Amount</th>
                 <th className="px-4 py-3 font-medium">Refunded</th>
               </tr>
@@ -58,7 +59,7 @@ export default async function PaymentsPage() {
                     <td className="px-4 py-3">
                       <Badge variant="secondary">{statusLabel(payment.method)}</Badge>
                     </td>
-                    <td className="px-4 py-3">{payment.reference}</td>
+                    <td className="px-4 py-3">{paymentTransactionId(payment)}</td>
                     <td className="px-4 py-3">{formatAed(payment.amountAed)}</td>
                     <td className="px-4 py-3">{formatAed(refunded)}</td>
                   </tr>

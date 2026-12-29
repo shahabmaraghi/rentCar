@@ -63,7 +63,9 @@ export default async function DemoCheckoutPage({
         </div>
         <p className="mt-4 text-sm text-muted-foreground">
           After you confirm, you sign the rental contract, then pay this total.
-          Salik and RTA amounts update from those services when the invoice is open.
+          The customer invoice can later add extra kilometers, Salik, Abu Dhabi
+          tolls, RTA charges, driving fines, fuel shortage, late return, cleaning,
+          damage, and other expenses.
         </p>
       </div>
       <div className="rounded-xl border p-4">

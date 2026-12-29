@@ -30,6 +30,7 @@ import { useRouter } from "next/navigation";
 import { Vehicle } from "@/types/vehicle.type";
 import Image from "next/image";
 import { updateVehicleAction } from "./actions";
+import { VehiclePricingFields } from "@/components/vehicle-pricing-fields";
 
 export default function VehicleUpdateForm({
   userId,
@@ -64,6 +65,12 @@ export default function VehicleUpdateForm({
       description: vehicleToUpdate.description || "",
       plateNumber: vehicleToUpdate.plateNumber || "",
       ownerId: userId, // This should be set to the current user's ID
+      dailyRateAed: String(vehicleToUpdate.dailyRateAed ?? 180),
+      depositAed: String(vehicleToUpdate.depositAed ?? 1000),
+      includedKmPerDay: String(vehicleToUpdate.includedKmPerDay ?? 250),
+      extraKmRateAed: String(vehicleToUpdate.extraKmRateAed ?? 2),
+      lateFeePerHourAed: String(vehicleToUpdate.lateFeePerHourAed ?? 50),
+      fuelUnitPriceAed: String(vehicleToUpdate.fuelUnitPriceAed ?? 20),
       vehicleImageFile: undefined,
     },
   });
@@ -219,6 +226,8 @@ export default function VehicleUpdateForm({
             </FormItem>
           )}
         />
+
+        <VehiclePricingFields control={form.control} />
 
         {updateImage ? (
           <>

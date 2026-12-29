@@ -97,6 +97,9 @@ const VehicleCard = (props: VehicleCardProps) => {
             <p className="text-sm text-muted-foreground leading-relaxed">
               {vehicle.description}
             </p>
+            <p className="mt-2 text-sm">
+              {vehicle.dailyRateAed ?? 180} AED / day · {vehicle.includedKmPerDay ?? 250} km included
+            </p>
           </CardContent>
 
           <CardFooter className="mt-4 text-xs text-muted-foreground flex gap-2">

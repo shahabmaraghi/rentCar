@@ -22,7 +22,9 @@ export default async function InvoicesPage() {
     <FinanceFrame title="Invoices">
       <div>
         <h1 className="text-2xl font-bold text-foreground">Invoices</h1>
-        <p className="mt-1 text-muted-foreground">One invoice for each rental.</p>
+        <p className="mt-1 text-muted-foreground">
+          One customer invoice for each rental, with the invoice number, charges, payments, and transaction IDs.
+        </p>
       </div>
       {invoices.length === 0 ? (
         <p className="text-muted-foreground">No invoices yet.</p>

@@ -1,9 +1,16 @@
 import { randomUUID } from "crypto";
 import { prisma } from "@/server/db";
 import { ApiError } from "@/server/http";
+import {
+  INSURANCE_PER_DAY_AED,
+  INVOICE_LINE_ORDER,
+  LINE_LABELS,
+  OPENING_LINE_KINDS,
+  TAXABLE_KINDS,
+  VAT_RATE,
+} from "@/lib/invoice-lines";
 
-export const VAT_RATE = 0.05;
-export const INSURANCE_PER_DAY_AED = 20;
+export { VAT_RATE, INSURANCE_PER_DAY_AED };
 
 const invoiceInclude = {
   lines: { orderBy: { description: "asc" as const } },
@@ -14,6 +21,25 @@ const invoiceInclude = {
 };
 
 export type InvoiceRecord = Awaited<ReturnType<typeof getInvoiceById>>;
+
+type ChargeLine = {
+  kind: string;
+  description: string;
+  quantity: number;
+  unitAed: number;
+  amountAed: number;
+  taxable: boolean;
+};
+
+type VehicleRates = {
+  modelName: string;
+  dailyRateAed: number;
+  depositAed: number;
+  includedKmPerDay?: number;
+  extraKmRateAed?: number;
+  lateFeePerHourAed?: number;
+  fuelUnitPriceAed?: number;
+};
 
 export function money(value: number) {
   return Math.round(value * 100) / 100;
@@ -29,6 +55,30 @@ export function formatAed(value: number) {
 export function rentalDays(start: Date, end: Date) {
   const ms = end.getTime() - start.getTime();
   return Math.max(1, Math.ceil(ms / (24 * 60 * 60 * 1000)));
+}
+
+export function extraKilometers(
+  odometerOut: number | null | undefined,
+  odometerIn: number | null | undefined,
+  includedKm: number
+) {
+  if (odometerOut == null || odometerIn == null) return 0;
+  return Math.max(0, money(odometerIn - odometerOut - includedKm));
+}
+
+export function lateHours(scheduledEnd: Date, actualReturnAt: Date | null | undefined) {
+  if (!actualReturnAt) return 0;
+  const ms = actualReturnAt.getTime() - scheduledEnd.getTime();
+  if (ms <= 0) return 0;
+  return Math.ceil(ms / (60 * 60 * 1000));
+}
+
+export function fuelShortageUnits(
+  fuelOut: number | null | undefined,
+  fuelIn: number | null | undefined
+) {
+  if (fuelOut == null || fuelIn == null) return 0;
+  return Math.max(0, money(fuelOut - fuelIn));
 }
 
 function netPaid(payments: { amountAed: number; status: string; refunds: { amountAed: number; status: string }[] }[]) {
@@ -50,11 +100,22 @@ async function userIsAdmin(userId: string) {
   return Boolean(link);
 }
 
+function zeroLine(kind: string, description: string, taxable: boolean): ChargeLine {
+  return {
+    kind,
+    description,
+    quantity: 1,
+    unitAed: 0,
+    amountAed: 0,
+    taxable,
+  };
+}
+
 function quoteFor(booking: {
   startTime: Date;
   endTime: Date;
   status: number;
-  vehicle: { modelName: string; dailyRateAed: number; depositAed: number };
+  vehicle: VehicleRates;
 }) {
   const days = rentalDays(booking.startTime, booking.endTime);
   const rental = money(days * booking.vehicle.dailyRateAed);
@@ -67,10 +128,10 @@ function quoteFor(booking: {
   const subtotal = money(rental + insurance + salik + rta);
   const total = money(subtotal + vat + deposit);
 
-  const lines = [
+  const openingLines: ChargeLine[] = [
     {
       kind: "rental",
-      description: `${booking.vehicle.modelName} rental`,
+      description: `${booking.vehicle.modelName} rental rate`,
       quantity: days,
       unitAed: booking.vehicle.dailyRateAed,
       amountAed: rental,
@@ -118,11 +179,32 @@ function quoteFor(booking: {
     },
   ];
 
-  return { days, rental, insurance, vat, deposit, subtotal, total, lines };
+  const extraLines: ChargeLine[] = [
+    zeroLine("extra_km", "Extra kilometers", true),
+    zeroLine("abu_dhabi", "Abu Dhabi tolls", false),
+    zeroLine("driving_fines", "Driving fines", false),
+    zeroLine("fuel_shortage", "Fuel shortage", false),
+    zeroLine("late_return", "Late return", true),
+    zeroLine("cleaning", "Cleaning", true),
+    zeroLine("damage", "Accidents and vehicle damage", true),
+    zeroLine("other", "Other expenses", true),
+  ];
+
+  return {
+    days,
+    rental,
+    insurance,
+    vat,
+    deposit,
+    subtotal,
+    total,
+    lines: openingLines,
+    invoiceLines: [...openingLines, ...extraLines],
+  };
 }
 
 export function previewQuote(
-  vehicle: { modelName: string; dailyRateAed: number; depositAed: number },
+  vehicle: VehicleRates,
   start: Date,
   end: Date
 ) {
@@ -153,9 +235,81 @@ function openingSettlement(status: number, total: number, deposit: number) {
   return { status: "issued", paid: 0, depositStatus: "pending" as const, payDeposit: false, payFull: false };
 }
 
+function newTransactionId() {
+  return `TXN-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`;
+}
+
+export async function ensureChargeLines(invoiceId: string) {
+  const invoice = await prisma.invoice.findUnique({
+    where: { id: invoiceId },
+    include: { lines: true },
+  });
+  if (!invoice) return;
+
+  const existing = new Set(invoice.lines.map((line) => line.kind));
+  const missing = INVOICE_LINE_ORDER.filter((kind) => !existing.has(kind));
+  if (missing.length === 0) return;
+
+  await prisma.invoiceLine.createMany({
+    data: missing.map((kind) => ({
+      id: randomUUID(),
+      invoiceId,
+      kind,
+      description: LINE_LABELS[kind] ?? kind,
+      quantity: 1,
+      unitAed: 0,
+      amountAed: 0,
+      taxable: TAXABLE_KINDS.has(kind),
+    })),
+  });
+}
+
+export async function recalculateInvoiceTotals(invoiceId: string) {
+  const invoice = await prisma.invoice.findUnique({
+    where: { id: invoiceId },
+    include: { lines: true, deposit: true },
+  });
+  if (!invoice || invoice.status === "void") return;
+
+  const taxable = money(
+    invoice.lines
+      .filter((line) => TAXABLE_KINDS.has(line.kind))
+      .reduce((sum, line) => sum + line.amountAed, 0)
+  );
+  const vat = money(taxable * VAT_RATE);
+  const vatLine = invoice.lines.find((line) => line.kind === "vat");
+  if (vatLine) {
+    await prisma.invoiceLine.update({
+      where: { id: vatLine.id },
+      data: { amountAed: vat, unitAed: vat, description: "VAT 5%" },
+    });
+  }
+
+  const deposit = invoice.lines.find((line) => line.kind === "deposit")?.amountAed ?? invoice.depositAed;
+  const subtotal = money(
+    invoice.lines
+      .filter((line) => line.kind !== "vat" && line.kind !== "deposit")
+      .reduce((sum, line) => sum + line.amountAed, 0)
+  );
+
+  await prisma.invoice.update({
+    where: { id: invoice.id },
+    data: {
+      subtotalAed: subtotal,
+      vatAed: vat,
+      depositAed: deposit,
+      totalAed: money(subtotal + vat + deposit),
+    },
+  });
+  await refreshInvoice(invoice.id);
+}
+
 export async function issueInvoiceForBooking(bookingId: string) {
   const existing = await prisma.invoice.findUnique({ where: { bookingId } });
-  if (existing) return existing;
+  if (existing) {
+    await ensureChargeLines(existing.id);
+    return existing;
+  }
 
   const booking = await prisma.booking.findUnique({
     where: { id: bookingId },
@@ -169,6 +323,8 @@ export async function issueInvoiceForBooking(bookingId: string) {
   const count = await prisma.invoice.count();
   const number = `INV-${booking.createdAt.getFullYear()}-${String(count + 1).padStart(4, "0")}`;
   const now = new Date();
+  const depositTxn = newTransactionId();
+  const settleTxn = newTransactionId();
 
   const invoice = await prisma.invoice.create({
     data: {
@@ -185,9 +341,9 @@ export async function issueInvoiceForBooking(bookingId: string) {
       totalAed: quote.total,
       paidAed: settlement.paid,
       notes:
-        "Salik tolls and RTA charges are posted on this invoice when those services report them. Payment opens after the renter signs the rental contract with UAE PASS.",
+        "This customer invoice lists the rental rate, extra kilometers, Salik, Abu Dhabi tolls, RTA charges, driving fines, fuel shortage, late return, cleaning, damage, other expenses, VAT, and the security deposit. Extra charges are posted when the vehicle is returned or when those services report them.",
       lines: {
-        create: quote.lines.map((line) => ({ id: randomUUID(), ...line })),
+        create: quote.invoiceLines.map((line) => ({ id: randomUUID(), ...line })),
       },
       deposit: {
         create: {
@@ -209,6 +365,7 @@ export async function issueInvoiceForBooking(bookingId: string) {
                   status: "completed",
                   provider: "manual",
                   reference: `SETTLE-${number}`,
+                  transactionId: settleTxn,
                   note: "Settlement for a completed rental.",
                   paidAt: booking.endTime,
                 },
@@ -223,6 +380,7 @@ export async function issueInvoiceForBooking(bookingId: string) {
                   status: "completed",
                   provider: "manual",
                   reference: `DEP-${number}`,
+                  transactionId: depositTxn,
                   note: "Security deposit collected at confirmation.",
                   paidAt: booking.createdAt,
                 },
@@ -259,6 +417,11 @@ export async function ensureInvoices() {
 
   for (const booking of missing) {
     await issueInvoiceForBooking(booking.id);
+  }
+
+  const invoices = await prisma.invoice.findMany({ select: { id: true } });
+  for (const invoice of invoices) {
+    await ensureChargeLines(invoice.id);
   }
 }
 
@@ -301,6 +464,32 @@ async function refreshInvoice(invoiceId: string) {
   });
 }
 
+async function upsertLine(
+  invoiceId: string,
+  kind: string,
+  data: { quantity: number; unitAed: number; amountAed: number; description: string }
+) {
+  const existing = await prisma.invoiceLine.findFirst({
+    where: { invoiceId, kind },
+  });
+  if (existing) {
+    await prisma.invoiceLine.update({
+      where: { id: existing.id },
+      data,
+    });
+    return;
+  }
+  await prisma.invoiceLine.create({
+    data: {
+      id: randomUUID(),
+      invoiceId,
+      kind,
+      taxable: TAXABLE_KINDS.has(kind),
+      ...data,
+    },
+  });
+}
+
 export async function postExternalCharges(
   invoiceId: string,
   input: {
@@ -318,51 +507,167 @@ export async function postExternalCharges(
   });
   if (!invoice || invoice.status === "void") return;
 
+  await ensureChargeLines(invoiceId);
+
   const salik = money(input.salikAed);
   const rta = money(input.rtaAed);
-  const updates = [
-    { kind: "salik", amount: salik, quantity: input.salikQuantity, description: input.salikDescription },
-    { kind: "rta", amount: rta, quantity: input.rtaQuantity, description: input.rtaDescription },
-  ];
+  await upsertLine(invoiceId, "salik", {
+    amountAed: salik,
+    unitAed: input.salikQuantity > 0 ? money(salik / input.salikQuantity) : salik,
+    quantity: input.salikQuantity,
+    description: input.salikDescription,
+  });
+  await upsertLine(invoiceId, "rta", {
+    amountAed: rta,
+    unitAed: input.rtaQuantity > 0 ? money(rta / input.rtaQuantity) : rta,
+    quantity: input.rtaQuantity,
+    description: input.rtaDescription,
+  });
 
-  for (const line of updates) {
-    const existing = invoice.lines.find((item) => item.kind === line.kind);
-    if (!existing) continue;
-    await prisma.invoiceLine.update({
-      where: { id: existing.id },
-      data: {
-        amountAed: line.amount,
-        unitAed: line.quantity > 0 ? money(line.amount / line.quantity) : line.amount,
-        quantity: line.quantity,
-        description: line.description,
-      },
-    });
-  }
-
-  const rental = invoice.lines.find((line) => line.kind === "rental")?.amountAed ?? 0;
-  const insurance = invoice.lines.find((line) => line.kind === "insurance")?.amountAed ?? 0;
-  const deposit = invoice.lines.find((line) => line.kind === "deposit")?.amountAed ?? invoice.depositAed;
-  const vat = money((rental + insurance) * VAT_RATE);
-  const vatLine = invoice.lines.find((line) => line.kind === "vat");
-  if (vatLine) {
-    await prisma.invoiceLine.update({
-      where: { id: vatLine.id },
-      data: { amountAed: vat, unitAed: vat },
-    });
-  }
-
-  const subtotal = money(rental + insurance + salik + rta);
   await prisma.invoice.update({
     where: { id: invoice.id },
     data: {
-      subtotalAed: subtotal,
-      vatAed: vat,
-      totalAed: money(subtotal + vat + deposit),
       notes:
-        "Salik tolls come from the TARS contract and vehicle charge endpoints. RTA fines come from the vehicle one-month fines endpoint. The published Salik tariff is used when a crossing has no fare.",
+        "Salik tolls come from the TARS contract and vehicle charge endpoints. RTA fines come from the vehicle one-month fines endpoint. The published Salik tariff is used when a crossing has no fare. Abu Dhabi tolls, extra kilometers, fuel, late return, cleaning, damage, driving fines, and other expenses are posted on this invoice by the rental desk.",
     },
   });
-  await refreshInvoice(invoice.id);
+  await recalculateInvoiceTotals(invoice.id);
+}
+
+export type InvoiceChargeInput = {
+  odometerOut?: number | null;
+  odometerIn?: number | null;
+  fuelOut?: number | null;
+  fuelIn?: number | null;
+  actualReturnAt?: string | null;
+  abuDhabiAed: number;
+  drivingFinesAed: number;
+  cleaningAed: number;
+  damageAed: number;
+  otherAed: number;
+  otherDescription?: string;
+  damageDescription?: string;
+};
+
+export async function applyInvoiceCharges(actorId: string, invoiceId: string, input: InvoiceChargeInput) {
+  if (!(await userIsAdmin(actorId))) throw new ApiError("Forbidden", 403);
+
+  const invoice = await prisma.invoice.findUnique({
+    where: { id: invoiceId },
+    include: { booking: { include: { vehicle: true } } },
+  });
+  if (!invoice) throw new ApiError("Invoice not found", 404);
+  if (invoice.status === "void") throw new ApiError("This invoice is void.", 400);
+
+  await ensureChargeLines(invoiceId);
+
+  const actualReturnAt = input.actualReturnAt ? new Date(input.actualReturnAt) : null;
+  if (actualReturnAt && Number.isNaN(actualReturnAt.getTime())) {
+    throw new ApiError("Enter a valid return time.", 400);
+  }
+
+  const odometerOut = input.odometerOut ?? null;
+  const odometerIn = input.odometerIn ?? null;
+  const fuelOut = input.fuelOut ?? null;
+  const fuelIn = input.fuelIn ?? null;
+
+  if (odometerOut != null && odometerIn != null && odometerIn < odometerOut) {
+    throw new ApiError("Return odometer cannot be lower than the pickup reading.", 400);
+  }
+  if (fuelOut != null && (fuelOut < 0 || fuelOut > 8)) {
+    throw new ApiError("Fuel at pickup must be between 0 and 8 eighths.", 400);
+  }
+  if (fuelIn != null && (fuelIn < 0 || fuelIn > 8)) {
+    throw new ApiError("Fuel at return must be between 0 and 8 eighths.", 400);
+  }
+
+  await prisma.booking.update({
+    where: { id: invoice.bookingId },
+    data: {
+      odometerOut,
+      odometerIn,
+      fuelOut,
+      fuelIn,
+      actualReturnAt,
+    },
+  });
+
+  const vehicle = invoice.booking.vehicle;
+  const days = rentalDays(invoice.booking.startTime, invoice.booking.endTime);
+  const includedKm = money(days * (vehicle.includedKmPerDay ?? 250));
+  const extraKm = extraKilometers(odometerOut, odometerIn, includedKm);
+  const extraKmRate = vehicle.extraKmRateAed ?? 2;
+  const extraKmAmount = money(extraKm * extraKmRate);
+
+  const hoursLate = lateHours(invoice.booking.endTime, actualReturnAt);
+  const lateRate = vehicle.lateFeePerHourAed ?? 50;
+  const lateAmount = money(hoursLate * lateRate);
+
+  const fuelUnits = fuelShortageUnits(fuelOut, fuelIn);
+  const fuelRate = vehicle.fuelUnitPriceAed ?? 20;
+  const fuelAmount = money(fuelUnits * fuelRate);
+
+  await upsertLine(invoiceId, "extra_km", {
+    quantity: extraKm || 1,
+    unitAed: extraKmRate,
+    amountAed: extraKmAmount,
+    description:
+      extraKm > 0
+        ? `Extra kilometers (${extraKm} km over ${includedKm} km included)`
+        : "Extra kilometers",
+  });
+  await upsertLine(invoiceId, "late_return", {
+    quantity: hoursLate || 1,
+    unitAed: lateRate,
+    amountAed: lateAmount,
+    description: hoursLate > 0 ? `Late return (${hoursLate} hour${hoursLate === 1 ? "" : "s"})` : "Late return",
+  });
+  await upsertLine(invoiceId, "fuel_shortage", {
+    quantity: fuelUnits || 1,
+    unitAed: fuelRate,
+    amountAed: fuelAmount,
+    description:
+      fuelUnits > 0 ? `Fuel shortage (${fuelUnits} eighth${fuelUnits === 1 ? "" : "s"})` : "Fuel shortage",
+  });
+
+  const abuDhabi = money(Math.max(0, input.abuDhabiAed));
+  const drivingFines = money(Math.max(0, input.drivingFinesAed));
+  const cleaning = money(Math.max(0, input.cleaningAed));
+  const damage = money(Math.max(0, input.damageAed));
+  const other = money(Math.max(0, input.otherAed));
+
+  await upsertLine(invoiceId, "abu_dhabi", {
+    quantity: 1,
+    unitAed: abuDhabi,
+    amountAed: abuDhabi,
+    description: "Abu Dhabi tolls",
+  });
+  await upsertLine(invoiceId, "driving_fines", {
+    quantity: 1,
+    unitAed: drivingFines,
+    amountAed: drivingFines,
+    description: "Driving fines",
+  });
+  await upsertLine(invoiceId, "cleaning", {
+    quantity: 1,
+    unitAed: cleaning,
+    amountAed: cleaning,
+    description: "Cleaning",
+  });
+  await upsertLine(invoiceId, "damage", {
+    quantity: 1,
+    unitAed: damage,
+    amountAed: damage,
+    description: input.damageDescription?.trim() || "Accidents and vehicle damage",
+  });
+  await upsertLine(invoiceId, "other", {
+    quantity: 1,
+    unitAed: other,
+    amountAed: other,
+    description: input.otherDescription?.trim() || "Other expenses",
+  });
+
+  await recalculateInvoiceTotals(invoiceId);
 }
 
 export async function voidUnpaidInvoice(bookingId: string) {
@@ -388,6 +693,8 @@ async function assertInvoiceAccess(invoiceId: string, actorId: string) {
 }
 
 export async function getInvoiceForActor(invoiceId: string, actorId: string) {
+  await assertInvoiceAccess(invoiceId, actorId);
+  await ensureChargeLines(invoiceId);
   const { invoice, admin } = await assertInvoiceAccess(invoiceId, actorId);
   return { ...invoice, balanceAed: money(invoice.totalAed - invoice.paidAed), viewerIsAdmin: admin };
 }
@@ -457,7 +764,7 @@ export async function financeSummary(actorId: string) {
       .reduce((sum, invoice) => sum + (invoice.deposit?.amountAed ?? 0), 0)
   );
 
-  const lineTotals = ["rental", "insurance", "salik", "rta", "vat", "deposit"].map((kind) => ({
+  const lineTotals = INVOICE_LINE_ORDER.map((kind) => ({
     kind,
     amountAed: money(
       active.reduce(
@@ -516,7 +823,7 @@ export function statusLabel(status: string) {
 
 export async function recordPayment(
   actorId: string,
-  input: { invoiceId: string; amountAed: number; method: string; reference?: string }
+  input: { invoiceId: string; amountAed: number; method: string; reference?: string; transactionId?: string }
 ) {
   if (!(await userIsAdmin(actorId))) throw new ApiError("Forbidden", 403);
 
@@ -531,6 +838,8 @@ export async function recordPayment(
     throw new ApiError("Enter an amount up to the balance due.", 400);
   }
 
+  const transactionId = input.transactionId?.trim() || input.reference?.trim() || newTransactionId();
+
   await prisma.rentalPayment.create({
     data: {
       id: randomUUID(),
@@ -539,7 +848,8 @@ export async function recordPayment(
       method: input.method,
       status: "completed",
       provider: "manual",
-      reference: input.reference?.trim() || `PAY-${Date.now()}`,
+      reference: input.reference?.trim() || transactionId,
+      transactionId,
       note: "Recorded by the rental desk.",
     },
   });
@@ -557,6 +867,7 @@ export async function payOwnInvoice(actorId: string, invoiceId: string) {
   const balance = money(invoice.totalAed - invoice.paidAed);
   if (balance <= 0) return;
 
+  const transactionId = newTransactionId();
   await prisma.rentalPayment.create({
     data: {
       id: randomUUID(),
@@ -565,7 +876,8 @@ export async function payOwnInvoice(actorId: string, invoiceId: string) {
       method: "card",
       status: "completed",
       provider: "manual",
-      reference: `PAY-${Date.now()}`,
+      reference: transactionId,
+      transactionId,
       note: "Paid after the UAE PASS contract signature.",
     },
   });
@@ -629,3 +941,5 @@ export async function refundPayment(
 
   await refreshInvoice(payment.invoiceId);
 }
+
+export { OPENING_LINE_KINDS };
