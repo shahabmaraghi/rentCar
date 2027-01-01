@@ -1,6 +1,12 @@
 import { connection } from "next/server";
 import defaults from "@/lib/cms-defaults.json";
 import type { LandingPageContent } from "@/lib/cms-types";
+import { normalizeHomepageBlocks } from "@/lib/homepage-blocks";
+import {
+  applyLayoutEnabledToBlocks,
+  normalizeHomepageLayout,
+} from "@/lib/homepage-layout";
+import { sanitizeBlogContent, sanitizePageContent } from "@/lib/sanitize-html";
 import { prisma } from "@/server/db";
 import {
   fromStoredPage,
@@ -66,7 +72,27 @@ function mergeContent<T>(base: T, incoming: unknown): T {
 }
 
 export function normalizeLandingPage(raw: unknown): LandingPageContent {
-  return mergeContent(defaultLandingPage, raw);
+  const merged = mergeContent(defaultLandingPage, raw);
+  const incomingBlocks =
+    isObject(raw) && Array.isArray(raw.blocks) ? raw.blocks : merged.blocks;
+  const blocks = normalizeHomepageBlocks(incomingBlocks).map((block) => ({
+    ...block,
+    content:
+      block.type === "html"
+        ? sanitizePageContent(block.content)
+        : block.type === "text"
+          ? sanitizeBlogContent(block.content)
+          : block.content,
+  }));
+  const incomingLayout =
+    isObject(raw) && Array.isArray(raw.layout) ? raw.layout : merged.layout;
+  const layout = normalizeHomepageLayout(incomingLayout, blocks);
+
+  return {
+    ...merged,
+    blocks: applyLayoutEnabledToBlocks(blocks, layout),
+    layout,
+  };
 }
 
 export async function getLandingPageContent(): Promise<LandingPageContent> {

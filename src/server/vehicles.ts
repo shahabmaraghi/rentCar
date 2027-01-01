@@ -14,8 +14,18 @@ export type VehicleInput = {
   plateNumber: string;
   description: string;
   ownerId: string;
+  dailyRateAed: number;
+  depositAed: number;
+  includedKmPerDay: number;
+  extraKmRateAed: number;
+  lateFeePerHourAed: number;
+  fuelUnitPriceAed: number;
   vehicleImageFile: File | null;
 };
+
+function moneyOr(value: number, fallback: number) {
+  return Number.isFinite(value) ? value : fallback;
+}
 
 function toVehicle(vehicle: Vehicle, imageUrl: string | null = null) {
   return {
@@ -29,6 +39,10 @@ function toVehicle(vehicle: Vehicle, imageUrl: string | null = null) {
     createdAt: vehicle.createdAt,
     dailyRateAed: vehicle.dailyRateAed,
     depositAed: vehicle.depositAed,
+    includedKmPerDay: vehicle.includedKmPerDay,
+    extraKmRateAed: vehicle.extraKmRateAed,
+    lateFeePerHourAed: vehicle.lateFeePerHourAed,
+    fuelUnitPriceAed: vehicle.fuelUnitPriceAed,
     imagePreSignedUrl: imageUrl,
     vehicleBookingRecords: [],
   };
@@ -141,6 +155,12 @@ export async function createVehicle(actorId: string, input: VehicleInput) {
       color: input.color,
       plateNumber: input.plateNumber,
       description: input.description ?? "",
+      dailyRateAed: moneyOr(input.dailyRateAed, 180),
+      depositAed: moneyOr(input.depositAed, 1000),
+      includedKmPerDay: moneyOr(input.includedKmPerDay, 250),
+      extraKmRateAed: moneyOr(input.extraKmRateAed, 2),
+      lateFeePerHourAed: moneyOr(input.lateFeePerHourAed, 50),
+      fuelUnitPriceAed: moneyOr(input.fuelUnitPriceAed, 20),
       ownerId: actorId,
     },
   });
@@ -187,6 +207,12 @@ export async function updateVehicle(
       color: input.color || existing.color,
       plateNumber: input.plateNumber || existing.plateNumber,
       description: input.description || existing.description,
+      dailyRateAed: moneyOr(input.dailyRateAed, existing.dailyRateAed),
+      depositAed: moneyOr(input.depositAed, existing.depositAed),
+      includedKmPerDay: moneyOr(input.includedKmPerDay, existing.includedKmPerDay),
+      extraKmRateAed: moneyOr(input.extraKmRateAed, existing.extraKmRateAed),
+      lateFeePerHourAed: moneyOr(input.lateFeePerHourAed, existing.lateFeePerHourAed),
+      fuelUnitPriceAed: moneyOr(input.fuelUnitPriceAed, existing.fuelUnitPriceAed),
     },
   });
 
@@ -230,6 +256,12 @@ export async function readVehicleForm(req: Request): Promise<VehicleInput> {
     form.get("vehicleImageFile") ?? form.get("VehicleImageFile");
   const typeValue = read("type");
   const type = typeValue === "" ? 0 : Number(typeValue);
+  const numberOr = (key: string, fallback: number) => {
+    const raw = read(key);
+    if (raw === "") return fallback;
+    const value = Number(raw);
+    return Number.isFinite(value) ? value : fallback;
+  };
 
   return {
     modelName: read("modelName"),
@@ -238,6 +270,12 @@ export async function readVehicleForm(req: Request): Promise<VehicleInput> {
     plateNumber: read("plateNumber"),
     description: read("description"),
     ownerId: read("ownerId"),
+    dailyRateAed: numberOr("dailyRateAed", 180),
+    depositAed: numberOr("depositAed", 1000),
+    includedKmPerDay: numberOr("includedKmPerDay", 250),
+    extraKmRateAed: numberOr("extraKmRateAed", 2),
+    lateFeePerHourAed: numberOr("lateFeePerHourAed", 50),
+    fuelUnitPriceAed: numberOr("fuelUnitPriceAed", 20),
     vehicleImageFile:
       fileValue instanceof File && fileValue.size > 0 ? fileValue : null,
   };

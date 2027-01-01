@@ -21,5 +21,5 @@ export async function payRentalAction(formData: FormData) {
     redirect(`/rentals/booking/${bookingId}/pay?notice=${code}`);
   }
 
-  redirect(`/rentals/booking/${bookingId}`);
+  redirect(`/dashboard/finance/invoices/${invoiceId}`);
 }

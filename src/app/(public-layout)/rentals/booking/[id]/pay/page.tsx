@@ -68,8 +68,14 @@ export default async function RentalPaymentPage({
           <CardTitle>{booking.vehicle.modelName}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4 text-sm">
+          <p>Invoice {invoice.number}</p>
           <p>Invoice total {formatAed(invoice.totalAed)}</p>
           <p>Balance due {formatAed(balance)}</p>
+          <p>
+            <Link href={`/dashboard/finance/invoices/${invoice.id}`} className="text-primary hover:underline">
+              Open the customer invoice
+            </Link>
+          </p>
           <p>
             <Link href={`/api/uaepass/contracts/${id}`} className="text-primary hover:underline">
               Download the signed contract

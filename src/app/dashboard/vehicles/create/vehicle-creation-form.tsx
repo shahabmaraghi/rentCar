@@ -28,6 +28,7 @@ import { vehicleCreationSchema } from "@/schemas/vehicle.schema";
 import { useAction } from "next-safe-action/hooks";
 import { createVehicleAction } from "./actions";
 import { useRouter } from "next/navigation";
+import { VehiclePricingFields } from "@/components/vehicle-pricing-fields";
 
 export default function VehicleCreationForm({
   userId,
@@ -58,6 +59,12 @@ export default function VehicleCreationForm({
       description: "",
       plateNumber: "",
       ownerId: userId, // This should be set to the current user's ID
+      dailyRateAed: "180",
+      depositAed: "1000",
+      includedKmPerDay: "250",
+      extraKmRateAed: "2",
+      lateFeePerHourAed: "50",
+      fuelUnitPriceAed: "20",
       vehicleImageFile: undefined,
     },
   });
@@ -212,6 +219,8 @@ export default function VehicleCreationForm({
             </FormItem>
           )}
         />
+
+        <VehiclePricingFields control={form.control} />
 
         <FormField
           control={form.control}

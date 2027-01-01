@@ -1,5 +1,13 @@
 import z from "zod";
 
+const moneyField = (label: string) =>
+  z
+    .string()
+    .min(1, `${label} is required`)
+    .refine((value) => Number.isFinite(Number(value)) && Number(value) >= 0, {
+      message: `${label} must be zero or more`,
+    });
+
 export const vehicleCreationSchema = z.object({
   modelName: z
     .string()
@@ -19,6 +27,12 @@ export const vehicleCreationSchema = z.object({
     .string()
     .min(1, "Plate number is required")
     .max(20, "Plate number cannot exceed 20 characters"),
+  dailyRateAed: moneyField("Daily rate"),
+  depositAed: moneyField("Deposit"),
+  includedKmPerDay: moneyField("Included kilometers"),
+  extraKmRateAed: moneyField("Extra kilometer rate"),
+  lateFeePerHourAed: moneyField("Late fee"),
+  fuelUnitPriceAed: moneyField("Fuel price"),
   vehicleImageFile: z.file().optional(),
 });
 export const vehicleUpdateSchema = vehicleCreationSchema.extend({

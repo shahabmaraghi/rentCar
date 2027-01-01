@@ -37,6 +37,8 @@ function toBookingWithVehicle(
   return {
     ...toBooking(booking),
     pickupUsedAt: booking.pickupUsedAt,
+    invoiceId: booking.invoice?.id ?? null,
+    invoiceNumber: booking.invoice?.number ?? null,
     vehicleDetails: {
       modelName: booking.vehicle.modelName,
       color: booking.vehicle.color,

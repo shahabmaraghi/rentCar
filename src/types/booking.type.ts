@@ -25,4 +25,6 @@ export type BookingWithVehicle = Booking & {
     totalAed: number;
     paidAed: number;
   } | null;
+  invoiceId?: string | null;
+  invoiceNumber?: string | null;
 };

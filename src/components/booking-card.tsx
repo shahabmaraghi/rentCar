@@ -180,6 +180,13 @@ export function BookingCard({ booking, canManage = true }: BookingCardProps) {
             </Link>
           </Button>
         )}
+        {booking.invoiceId ? (
+          <Button asChild size="sm" variant="outline">
+            <Link href={`/dashboard/finance/invoices/${booking.invoiceId}`}>
+              {booking.invoiceNumber ? `Invoice ${booking.invoiceNumber}` : "View invoice"}
+            </Link>
+          </Button>
+        ) : null}
         {!canManage && booking.status === 0 && (
           <CancelBookingDialog bookingId={booking.id} />
         )}

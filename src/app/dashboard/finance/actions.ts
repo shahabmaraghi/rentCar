@@ -3,7 +3,13 @@
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { actionClient, ActionError } from "@/lib/safe-action";
-import { getInvoiceForActor, recordPayment, refundPayment, updateDeposit } from "@/server/finance";
+import {
+  applyInvoiceCharges,
+  getInvoiceForActor,
+  recordPayment,
+  refundPayment,
+  updateDeposit,
+} from "@/server/finance";
 import { saveTarsIds, syncRentalCharges } from "@/server/rta-charges";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -21,6 +27,7 @@ const paymentSchema = z.object({
   amountAed: z.coerce.number().positive("Enter a payment amount"),
   method: z.enum(["cash", "card", "bank_transfer"]),
   reference: z.string().max(80).optional(),
+  transactionId: z.string().max(80).optional(),
 });
 
 export const recordPaymentAction = actionClient
@@ -93,4 +100,39 @@ export const syncChargesAction = actionClient
     revalidatePath(`/dashboard/finance/invoices/${parsedInput.invoiceId}`);
     revalidatePath("/dashboard/finance");
     return result;
+  });
+
+const optionalNumber = z.number().nullable().optional();
+
+const chargesUpdateSchema = z.object({
+  invoiceId: z.string(),
+  odometerOut: optionalNumber,
+  odometerIn: optionalNumber,
+  fuelOut: optionalNumber,
+  fuelIn: optionalNumber,
+  actualReturnAt: z.string().optional().nullable(),
+  abuDhabiAed: z.coerce.number().min(0),
+  drivingFinesAed: z.coerce.number().min(0),
+  cleaningAed: z.coerce.number().min(0),
+  damageAed: z.coerce.number().min(0),
+  otherAed: z.coerce.number().min(0),
+  otherDescription: z.string().max(120).optional(),
+  damageDescription: z.string().max(120).optional(),
+});
+
+export const updateInvoiceChargesAction = actionClient
+  .inputSchema(chargesUpdateSchema)
+  .action(async ({ parsedInput }) => {
+    try {
+      await applyInvoiceCharges(await actorId(), parsedInput.invoiceId, parsedInput);
+    } catch (error) {
+      throw new ActionError(
+        error instanceof Error ? error.message : "Could not update the invoice charges.",
+        400
+      );
+    }
+    revalidatePath(`/dashboard/finance/invoices/${parsedInput.invoiceId}`);
+    revalidatePath("/dashboard/finance");
+    revalidatePath("/dashboard/finance/invoices");
+    return { ok: true };
   });

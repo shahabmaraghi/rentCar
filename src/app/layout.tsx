@@ -17,6 +17,14 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: content.seo.title,
     description: content.seo.description,
+    icons: {
+      icon: [
+        { url: "/histun-favicon.png?v=histun", type: "image/png", sizes: "32x32" },
+        { url: "/histun-favicon-48.png?v=histun", type: "image/png", sizes: "48x48" },
+      ],
+      shortcut: "/histun-favicon.png?v=histun",
+      apple: "/histun-apple-icon.png?v=histun",
+    },
   };
 }
 

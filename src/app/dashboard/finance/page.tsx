@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { financeSummary, formatAed } from "@/server/finance";
+import { LINE_LABELS } from "@/lib/invoice-lines";
 import { FinanceFrame } from "./finance-frame";
 import { FinanceCharts } from "./finance-charts";
 import { Info } from "lucide-react";
@@ -11,15 +12,6 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Renta | Finance",
-};
-
-const lineLabels: Record<string, string> = {
-  rental: "Rental charges",
-  insurance: "Insurance",
-  salik: "Salik tolls",
-  rta: "RTA charges",
-  vat: "VAT",
-  deposit: "Security deposits",
 };
 
 export default async function FinancePage() {
@@ -36,16 +28,18 @@ export default async function FinancePage() {
         </h1>
         <p className="mt-1 text-muted-foreground">
           {summary.admin
-            ? "Invoices, payments, deposits, VAT, and charges across every rental."
-            : "Invoices, payments, and deposits for your rentals."}
+            ? "Fleet totals, collections, deposits, and VAT. Each customer invoice is a separate bill."
+            : "Your payments and deposits. Open an invoice to see the customer bill."}
         </p>
       </div>
       <Alert>
         <Info className="h-4 w-4" />
         <AlertDescription>
-          Each rental has its own invoice. Salik tolls and RTA fines are read from
-          TARS and added to that invoice. The Salik amount uses the Dubai Pulse
-          tariff when a crossing has no fare of its own.
+          Finance is the overview of money across rentals. Each rental also has a
+          customer invoice with the invoice number, charges, payments, and
+          transaction IDs. Salik and RTA amounts come from TARS. Extra kilometers,
+          Abu Dhabi tolls, fuel, late return, fines, cleaning, damage, and other
+          expenses are posted on the invoice when the vehicle is returned.
         </AlertDescription>
       </Alert>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -61,7 +55,7 @@ export default async function FinancePage() {
           <Card key={line.kind}>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                {lineLabels[line.kind] ?? line.kind}
+                {LINE_LABELS[line.kind] ?? line.kind}
               </CardTitle>
             </CardHeader>
             <CardContent className="text-xl font-semibold">

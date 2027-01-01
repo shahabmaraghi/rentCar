@@ -178,5 +178,14 @@
     "supportLinkLabel": "",
     "supportLinkHref": "",
     "copyright": "© 2025 Renta"
-  }
+  },
+  "blocks": [],
+  "layout": [
+    { "id": "hero", "kind": "builtin", "enabled": true, "priority": 1 },
+    { "id": "howItWorks", "kind": "builtin", "enabled": true, "priority": 2 },
+    { "id": "features", "kind": "builtin", "enabled": true, "priority": 3 },
+    { "id": "benefits", "kind": "builtin", "enabled": true, "priority": 4 },
+    { "id": "openSource", "kind": "builtin", "enabled": false, "priority": 5 },
+    { "id": "cta", "kind": "builtin", "enabled": true, "priority": 6 }
+  ]
 }

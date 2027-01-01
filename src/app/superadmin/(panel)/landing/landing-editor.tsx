@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CmsImageField } from "@/components/cms/image-field";
 import type { LandingPageContent } from "@/lib/cms-types";
 import { saveLandingPageAction } from "../actions";
+import { HomepageBlocksEditor } from "./homepage-blocks-editor";
 
 const sections = [
   { id: "branding", label: "Branding & SEO" },
@@ -21,6 +22,7 @@ const sections = [
   { id: "benefits", label: "Benefits" },
   { id: "opensource", label: "Open source" },
   { id: "cta", label: "Call to action" },
+  { id: "blocks", label: "Homepage blocks" },
 ] as const;
 
 function Field({
@@ -103,7 +105,7 @@ export default function LandingEditor({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-24">
       <div className="flex flex-wrap gap-2">
         {sections.map((item) => (
           <Button
@@ -527,6 +529,16 @@ export default function LandingEditor({
         </Card>
       ) : null}
 
+      {section === "blocks" ? (
+        <HomepageBlocksEditor
+          blocks={content.blocks ?? []}
+          layout={content.layout ?? []}
+          onChange={({ blocks, layout }) =>
+            setContent((current) => ({ ...current, blocks, layout }))
+          }
+        />
+      ) : null}
+
       {section === "cta" ? (
         <Card>
           <CardHeader>
@@ -562,11 +574,13 @@ export default function LandingEditor({
         </Card>
       ) : null}
 
-      <div className="flex justify-end">
-        <Button onClick={() => void save()} disabled={saving}>
-          {saving ? <LoaderCircle className="animate-spin" /> : null}
-          Save landing page
-        </Button>
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 px-4 py-3 backdrop-blur md:left-[var(--sidebar-width)] md:px-6">
+        <div className="flex justify-end">
+          <Button type="button" onClick={() => void save()} disabled={saving}>
+            {saving ? <LoaderCircle className="animate-spin" /> : null}
+            Save landing page
+          </Button>
+        </div>
       </div>
     </div>
   );

@@ -13,6 +13,9 @@ type ContractPdfInput = {
   start: Date;
   end: Date;
   dailyRateAed: number;
+  includedKmPerDay?: number;
+  extraKmRateAed?: number;
+  lateFeePerHourAed?: number;
   subtotalAed: number;
   vatAed: number;
   depositAed: number;
@@ -35,6 +38,9 @@ export async function buildRentalContractPdf(input: ContractPdfInput) {
     ["Return", formatDateTime(input.end)],
     ["Duration", `${days} day${days === 1 ? "" : "s"}`],
     ["Daily rate", formatAed(input.dailyRateAed)],
+    ["Included kilometers", `${input.includedKmPerDay ?? 250} km / day`],
+    ["Extra kilometer", formatAed(input.extraKmRateAed ?? 2)],
+    ["Late return", `${formatAed(input.lateFeePerHourAed ?? 50)} / hour`],
     ["Rental and charges", formatAed(input.subtotalAed)],
     ["VAT", formatAed(input.vatAed)],
     ["Security deposit", formatAed(input.depositAed)],
@@ -55,6 +61,8 @@ export async function buildRentalContractPdf(input: ContractPdfInput) {
     "By signing with UAE PASS, the renter agrees to hire the vehicle for the period above,",
     "to pay the total due, and to return the vehicle in the same condition.",
     "The security deposit is held until the vehicle is returned and any charges are settled.",
+    "The customer invoice can include extra kilometers, Salik, Abu Dhabi tolls, RTA charges,",
+    "driving fines, fuel shortage, late return, cleaning, damage, and other expenses.",
   ];
   y -= 8;
   for (const line of terms) {

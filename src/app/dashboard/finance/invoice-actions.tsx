@@ -11,6 +11,7 @@ import {
   refundPaymentAction,
   syncChargesAction,
   updateDepositAction,
+  updateInvoiceChargesAction,
 } from "@/app/dashboard/finance/actions";
 
 export function RecordPaymentForm({
@@ -23,6 +24,7 @@ export function RecordPaymentForm({
   const [amount, setAmount] = useState(balance > 0 ? String(balance) : "");
   const [method, setMethod] = useState("card");
   const [reference, setReference] = useState("");
+  const [transactionId, setTransactionId] = useState("");
   const { execute, isPending } = useAction(recordPaymentAction, {
     onSuccess: () => toast.success("Payment recorded.", { richColors: true }),
     onError: ({ error }) =>
@@ -41,6 +43,7 @@ export function RecordPaymentForm({
           amountAed: Number(amount),
           method: method as "cash" | "card" | "bank_transfer",
           reference,
+          transactionId,
         });
       }}
     >
@@ -67,6 +70,15 @@ export function RecordPaymentForm({
           <option value="cash">Cash</option>
           <option value="bank_transfer">Bank transfer</option>
         </select>
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor="transactionId">Transaction ID</Label>
+        <Input
+          id="transactionId"
+          value={transactionId}
+          onChange={(event) => setTransactionId(event.target.value)}
+          placeholder="Card, cash, or transfer transaction ID"
+        />
       </div>
       <div className="space-y-1">
         <Label htmlFor="reference">Reference</Label>
@@ -200,5 +212,162 @@ export function ChargeSyncForm({
         Update Salik and RTA charges
       </Button>
     </form>
+  );
+}
+
+function toLocalInput(value?: string | Date | null) {
+  if (!value) return "";
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (part: number) => String(part).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+export function InvoiceChargesForm({
+  invoiceId,
+  odometerOut,
+  odometerIn,
+  fuelOut,
+  fuelIn,
+  actualReturnAt,
+  abuDhabiAed,
+  drivingFinesAed,
+  cleaningAed,
+  damageAed,
+  otherAed,
+  otherDescription,
+  damageDescription,
+}: {
+  invoiceId: string;
+  odometerOut: number | null;
+  odometerIn: number | null;
+  fuelOut: number | null;
+  fuelIn: number | null;
+  actualReturnAt: Date | string | null;
+  abuDhabiAed: number;
+  drivingFinesAed: number;
+  cleaningAed: number;
+  damageAed: number;
+  otherAed: number;
+  otherDescription: string;
+  damageDescription: string;
+}) {
+  const [values, setValues] = useState({
+    odometerOut: odometerOut == null ? "" : String(odometerOut),
+    odometerIn: odometerIn == null ? "" : String(odometerIn),
+    fuelOut: fuelOut == null ? "" : String(fuelOut),
+    fuelIn: fuelIn == null ? "" : String(fuelIn),
+    actualReturnAt: toLocalInput(actualReturnAt),
+    abuDhabiAed: String(abuDhabiAed),
+    drivingFinesAed: String(drivingFinesAed),
+    cleaningAed: String(cleaningAed),
+    damageAed: String(damageAed),
+    otherAed: String(otherAed),
+    otherDescription,
+    damageDescription,
+  });
+  const { execute, isPending } = useAction(updateInvoiceChargesAction, {
+    onSuccess: () => toast.success("Invoice charges updated.", { richColors: true }),
+    onError: ({ error }) =>
+      toast.error(error.serverError?.error || "Could not update the invoice charges.", {
+        richColors: true,
+      }),
+  });
+
+  const setField = (key: keyof typeof values, value: string) =>
+    setValues((current) => ({ ...current, [key]: value }));
+
+  return (
+    <form
+      className="space-y-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const optional = (value: string) => (value === "" ? null : Number(value));
+        execute({
+          invoiceId,
+          odometerOut: optional(values.odometerOut),
+          odometerIn: optional(values.odometerIn),
+          fuelOut: optional(values.fuelOut),
+          fuelIn: optional(values.fuelIn),
+          actualReturnAt: values.actualReturnAt || null,
+          abuDhabiAed: Number(values.abuDhabiAed || 0),
+          drivingFinesAed: Number(values.drivingFinesAed || 0),
+          cleaningAed: Number(values.cleaningAed || 0),
+          damageAed: Number(values.damageAed || 0),
+          otherAed: Number(values.otherAed || 0),
+          otherDescription: values.otherDescription,
+          damageDescription: values.damageDescription,
+        });
+      }}
+    >
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Odometer at pickup (km)" value={values.odometerOut} onChange={(value) => setField("odometerOut", value)} />
+        <Field label="Odometer at return (km)" value={values.odometerIn} onChange={(value) => setField("odometerIn", value)} />
+        <Field label="Fuel at pickup (0-8)" value={values.fuelOut} onChange={(value) => setField("fuelOut", value)} />
+        <Field label="Fuel at return (0-8)" value={values.fuelIn} onChange={(value) => setField("fuelIn", value)} />
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor="actual-return">Actual return time</Label>
+        <Input
+          id="actual-return"
+          type="datetime-local"
+          value={values.actualReturnAt}
+          onChange={(event) => setField("actualReturnAt", event.target.value)}
+        />
+      </div>
+      <Field label="Abu Dhabi tolls (AED)" value={values.abuDhabiAed} onChange={(value) => setField("abuDhabiAed", value)} />
+      <Field label="Driving fines (AED)" value={values.drivingFinesAed} onChange={(value) => setField("drivingFinesAed", value)} />
+      <Field label="Cleaning (AED)" value={values.cleaningAed} onChange={(value) => setField("cleaningAed", value)} />
+      <Field label="Accidents and damage (AED)" value={values.damageAed} onChange={(value) => setField("damageAed", value)} />
+      <div className="space-y-1">
+        <Label htmlFor="damage-note">Damage note</Label>
+        <Input
+          id="damage-note"
+          value={values.damageDescription}
+          onChange={(event) => setField("damageDescription", event.target.value)}
+        />
+      </div>
+      <Field label="Other expenses (AED)" value={values.otherAed} onChange={(value) => setField("otherAed", value)} />
+      <div className="space-y-1">
+        <Label htmlFor="other-note">Other expenses note</Label>
+        <Input
+          id="other-note"
+          value={values.otherDescription}
+          onChange={(event) => setField("otherDescription", event.target.value)}
+        />
+      </div>
+      <Button type="submit" disabled={isPending}>
+        Post charges to invoice
+      </Button>
+    </form>
+  );
+}
+
+function Field({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="space-y-1">
+      <Label>{label}</Label>
+      <Input type="number" min="0" step="0.01" value={value} onChange={(event) => onChange(event.target.value)} />
+    </div>
+  );
+}
+
+export function PrintInvoiceButton() {
+  return (
+    <button
+      type="button"
+      className="text-sm text-primary hover:underline"
+      onClick={() => window.print()}
+    >
+      Print invoice
+    </button>
   );
 }

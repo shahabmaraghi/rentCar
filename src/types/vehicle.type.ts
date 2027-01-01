@@ -12,6 +12,10 @@ export interface Vehicle {
   createdAt: Date;
   dailyRateAed?: number;
   depositAed?: number;
+  includedKmPerDay?: number;
+  extraKmRateAed?: number;
+  lateFeePerHourAed?: number;
+  fuelUnitPriceAed?: number;
   imagePreSignedUrl?: string | null;
   vehicleBookingRecords: Booking[];
 }

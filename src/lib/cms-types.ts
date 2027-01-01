@@ -93,6 +93,64 @@ export type LandingPageContent = {
     supportLinkHref: string;
     copyright: string;
   };
+  blocks: HomepageBlock[];
+  layout: HomepageLayoutItem[];
+};
+
+export const BUILTIN_HOMEPAGE_SECTIONS = [
+  "hero",
+  "howItWorks",
+  "features",
+  "benefits",
+  "openSource",
+  "cta",
+] as const;
+
+export type BuiltinHomepageSection = (typeof BUILTIN_HOMEPAGE_SECTIONS)[number];
+
+export type HomepageLayoutItem = {
+  id: string;
+  kind: "builtin" | "block";
+  enabled: boolean;
+  priority: number;
+};
+
+export const HOMEPAGE_BLOCK_TYPES = [
+  "slider",
+  "text",
+  "image",
+  "cta",
+  "video",
+  "html",
+] as const;
+
+export type HomepageBlockType = (typeof HOMEPAGE_BLOCK_TYPES)[number];
+
+export type HomepageSliderSlide = {
+  imageUrl: string;
+  alt: string;
+  caption: string;
+  href: string;
+};
+
+export type HomepageBlock = {
+  id: string;
+  type: HomepageBlockType;
+  enabled: boolean;
+  priority: number;
+  title: string;
+  slides: HomepageSliderSlide[];
+  autoplay: boolean;
+  content: string;
+  imageUrl: string;
+  imageAlt: string;
+  imageHref: string;
+  caption: string;
+  subtitle: string;
+  buttonLabel: string;
+  buttonHref: string;
+  videoUrl: string;
+  posterUrl: string;
 };
 
 export type BlogPostInput = {
