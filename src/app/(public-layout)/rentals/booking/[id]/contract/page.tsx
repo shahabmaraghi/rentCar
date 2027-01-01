@@ -7,7 +7,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDateTime } from "@/lib/utils";
 import { ApiError } from "@/server/http";
 import { formatAed, statusLabel } from "@/server/finance";
-import { prisma } from "@/server/db";
 import {
   UAE_PASS_INELIGIBLE,
   UAE_PASS_STAGING_NOTICE,
@@ -32,22 +31,14 @@ export default async function RentalContractPage({
   const { id } = await params;
   const { notice } = await searchParams;
   const session = await getServerSession(authOptions);
-  const loggedIn = Boolean(session?.user.id);
+  if (!session?.user.id) {
+    redirect(`/login?callbackUrl=${encodeURIComponent(`/rentals/booking/${id}/contract`)}`);
+  }
 
-  const booking = session?.user.id
-    ? await loadAuthorizedBooking(id, session.user.id)
-    : await prisma.booking.findUnique({
-        where: { id },
-        include: {
-          vehicle: true,
-          contract: true,
-          invoice: true,
-        },
-      });
+  // Only the renter who made the booking and admins may see the contract.
+  const booking = await loadAuthorizedBooking(id, session.user.id);
 
-  if (!booking) notFound();
-
-  const isRenter = loggedIn && booking.renterId === session?.user.id;
+  const isRenter = booking.renterId === session.user.id;
   const signed = booking.contract?.status === "signed";
   const invoice = booking.invoice;
   const message = notice ? notices[notice] : undefined;
@@ -104,9 +95,9 @@ export default async function RentalContractPage({
           ) : null}
           <ContractActions
             bookingId={id}
-            loggedIn={loggedIn}
+            loggedIn
             signed={signed}
-            isRenter={Boolean(isRenter)}
+            isRenter={isRenter}
             showContract
             allowDemoSign={isUaePassStaging()}
           />
