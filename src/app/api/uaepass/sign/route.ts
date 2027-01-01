@@ -9,7 +9,6 @@ import {
   appBase,
   createSignerProcess,
   getRentalForActor,
-  saveContractFile,
 } from "@/server/uaepass";
 import { prisma } from "@/server/db";
 
@@ -60,7 +59,6 @@ export async function GET(request: Request) {
       depositAed: invoice.depositAed,
       totalAed: invoice.totalAed,
     });
-    await saveContractFile(booking.id, "unsigned", pdf);
 
     const process = await createSignerProcess(pdf, `${base}/api/uaepass/sign/callback`, request);
     await prisma.rentalContract.upsert({
@@ -84,6 +82,7 @@ export async function GET(request: Request) {
 
     return NextResponse.redirect(process.pendingUrl);
   } catch (error) {
+    console.error("Could not start a UAE PASS signature", bookingId, error);
     const message = error instanceof ApiError ? error.message : "UAE PASS could not start the signature.";
     const code = message === UAE_PASS_INELIGIBLE ? "ineligible" : "failed";
     return NextResponse.redirect(`${contractPage}?notice=${code}`);

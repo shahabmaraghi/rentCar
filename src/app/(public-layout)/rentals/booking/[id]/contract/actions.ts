@@ -7,11 +7,8 @@ import { prisma } from "@/server/db";
 import { issueInvoiceForBooking } from "@/server/finance";
 import { buildRentalContractPdf } from "@/server/contract-pdf";
 import { ApiError } from "@/server/http";
-import {
-  getRentalForActor,
-  isUaePassStaging,
-  saveContractFile,
-} from "@/server/uaepass";
+import { saveSignedContract } from "@/server/contract-files";
+import { getRentalForActor, isUaePassStaging } from "@/server/uaepass";
 
 export async function signDemoContractAction(formData: FormData) {
   const bookingId = String(formData.get("bookingId") || "");
@@ -56,13 +53,15 @@ export async function signDemoContractAction(formData: FormData) {
         start: booking.startTime,
         end: booking.endTime,
         dailyRateAed: booking.vehicle.dailyRateAed,
+        includedKmPerDay: booking.vehicle.includedKmPerDay,
+        extraKmRateAed: booking.vehicle.extraKmRateAed,
+        lateFeePerHourAed: booking.vehicle.lateFeePerHourAed,
         subtotalAed: invoice.subtotalAed,
         vatAed: invoice.vatAed,
         depositAed: invoice.depositAed,
         totalAed: invoice.totalAed,
       });
-      await saveContractFile(booking.id, "unsigned", pdf);
-      await saveContractFile(booking.id, "signed", pdf);
+      await saveSignedContract(booking.id, pdf);
 
       await prisma.rentalContract.upsert({
         where: { bookingId: booking.id },
@@ -83,6 +82,7 @@ export async function signDemoContractAction(formData: FormData) {
   } catch (error) {
     missing = error instanceof ApiError && error.status === 404;
     failed = !missing;
+    if (failed) console.error("Could not sign a rental contract", bookingId, error);
   }
 
   if (missing) redirect("/dashboard/bookings");

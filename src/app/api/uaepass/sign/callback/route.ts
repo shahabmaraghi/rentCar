@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/server/db";
 import { ApiError } from "@/server/http";
+import { saveSignedContract } from "@/server/contract-files";
 import {
   appBase,
   deleteSignerProcess,
   downloadSignedPdf,
-  saveContractFile,
   signingAccessToken,
 } from "@/server/uaepass";
 
@@ -57,7 +57,7 @@ export async function GET(request: Request) {
       if (!(error instanceof ApiError) || !contract.signingToken) throw error;
       pdf = await downloadSignedPdf(contract.documentUrl, await signingAccessToken(request));
     }
-    await saveContractFile(contract.bookingId, "signed", pdf);
+    await saveSignedContract(contract.bookingId, pdf);
     await prisma.rentalContract.update({
       where: { id: contract.id },
       data: {
@@ -70,7 +70,8 @@ export async function GET(request: Request) {
     });
     await deleteSignerProcess(processId, token);
     return NextResponse.redirect(`${base}/rentals/booking/${contract.bookingId}/pay`);
-  } catch {
+  } catch (error) {
+    console.error("Could not store a signed contract", contract.bookingId, error);
     await prisma.rentalContract.update({
       where: { id: contract.id },
       data: { status: "failed", failureReason: "The signed contract could not be downloaded." },

@@ -5,7 +5,8 @@ import { prisma } from "@/server/db";
 import { issueInvoiceForBooking } from "@/server/finance";
 import { buildRentalContractPdf } from "@/server/contract-pdf";
 import { ApiError } from "@/server/http";
-import { getRentalForActor, readContractFile, saveContractFile } from "@/server/uaepass";
+import { readSignedContract } from "@/server/contract-files";
+import { getRentalForActor } from "@/server/uaepass";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -33,7 +34,7 @@ export async function GET(
   try {
     const { booking } = await getRentalForActor(bookingId, session.user.id);
     if (booking.contract?.status === "signed") {
-      return pdfResponse(await readContractFile(bookingId, "signed"), "signed");
+      return pdfResponse(await readSignedContract(bookingId), "signed");
     }
 
     let invoice = booking.invoice;
@@ -67,10 +68,10 @@ export async function GET(
       depositAed: invoice.depositAed,
       totalAed: invoice.totalAed,
     });
-    await saveContractFile(booking.id, "unsigned", pdf);
     return pdfResponse(pdf, "unsigned");
   } catch (error) {
-    const status = error instanceof ApiError ? error.status : 404;
+    if (!(error instanceof ApiError)) console.error("Could not open a rental contract", bookingId, error);
+    const status = error instanceof ApiError ? error.status : 500;
     return NextResponse.json({ message: "Contract not available." }, { status });
   }
 }

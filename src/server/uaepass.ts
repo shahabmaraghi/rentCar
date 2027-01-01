@@ -1,6 +1,4 @@
 import { randomBytes, randomUUID } from "crypto";
-import { mkdir, readFile, writeFile } from "fs/promises";
-import path from "path";
 import { prisma } from "@/server/db";
 import { ApiError } from "@/server/http";
 import { signToken } from "@/server/jwt";
@@ -316,28 +314,6 @@ export async function signingAccessToken(request?: Request) {
     );
   }
   return token;
-}
-
-function contractDir() {
-  return path.join(process.cwd(), "storage", "contracts");
-}
-
-export function contractFile(bookingId: string, kind: "unsigned" | "signed") {
-  if (!/^[0-9a-f-]{36}$/i.test(bookingId)) {
-    throw new ApiError("Invalid booking.", 400);
-  }
-  return path.join(contractDir(), `${bookingId}-${kind}.pdf`);
-}
-
-export async function saveContractFile(bookingId: string, kind: "unsigned" | "signed", bytes: Uint8Array) {
-  await mkdir(contractDir(), { recursive: true });
-  const file = contractFile(bookingId, kind);
-  await writeFile(file, bytes);
-  return file;
-}
-
-export async function readContractFile(bookingId: string, kind: "unsigned" | "signed") {
-  return readFile(contractFile(bookingId, kind));
 }
 
 export async function getRentalForActor(bookingId: string, actorId: string) {
