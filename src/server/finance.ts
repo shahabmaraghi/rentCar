@@ -402,7 +402,7 @@ export async function issueInvoiceForBooking(bookingId: string) {
   return invoice;
 }
 
-async function assertContractReadyForPayment(bookingId: string, required: boolean) {
+export async function assertContractReadyForPayment(bookingId: string, required: boolean) {
   const contract = await prisma.rentalContract.findUnique({ where: { bookingId } });
   if (!contract && !required) return;
   if (contract?.status === "signed") return;
@@ -425,7 +425,7 @@ export async function ensureInvoices() {
   }
 }
 
-async function refreshInvoice(invoiceId: string) {
+export async function refreshInvoice(invoiceId: string) {
   const invoice = await prisma.invoice.findUnique({
     where: { id: invoiceId },
     include: { payments: { include: { refunds: true } }, deposit: true },
@@ -811,6 +811,7 @@ export function statusLabel(status: string) {
     refunded: "Refunded",
     cash: "Cash",
     card: "Card",
+    paypal: "PayPal",
     bank_transfer: "Bank transfer",
     draft: "Draft",
     signing: "Awaiting signature",
@@ -851,34 +852,6 @@ export async function recordPayment(
       reference: input.reference?.trim() || transactionId,
       transactionId,
       note: "Recorded by the rental desk.",
-    },
-  });
-
-  await refreshInvoice(invoice.id);
-}
-
-export async function payOwnInvoice(actorId: string, invoiceId: string) {
-  const invoice = await prisma.invoice.findUnique({ where: { id: invoiceId } });
-  if (!invoice || invoice.renterId !== actorId) throw new ApiError("Forbidden", 403);
-  if (invoice.status === "void") throw new ApiError("This invoice is void.", 400);
-
-  await assertContractReadyForPayment(invoice.bookingId, true);
-
-  const balance = money(invoice.totalAed - invoice.paidAed);
-  if (balance <= 0) return;
-
-  const transactionId = newTransactionId();
-  await prisma.rentalPayment.create({
-    data: {
-      id: randomUUID(),
-      invoiceId: invoice.id,
-      amountAed: balance,
-      method: "card",
-      status: "completed",
-      provider: "manual",
-      reference: transactionId,
-      transactionId,
-      note: "Paid after the UAE PASS contract signature.",
     },
   });
 

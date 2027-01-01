@@ -150,7 +150,27 @@ model Invoice {
   renter      User?     @relation(fields: [renterId], references: [id])
   lines       InvoiceLine[]
   payments    RentalPayment[]
+  attempts    PaymentAttempt[]
   deposit     SecurityDeposit?
+}
+
+model PaymentAttempt {
+  id             String    @id
+  invoiceId      String
+  gateway        String
+  status         String    @default("pending")
+  simulated      Boolean   @default(false)
+  amountAed      Float
+  chargeCurrency String    @default("AED")
+  chargeAmount   Float
+  gatewayRef     String?
+  transactionId  String?
+  failureReason  String?
+  createdAt      DateTime  @default(now())
+  completedAt    DateTime?
+  invoice        Invoice   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
 }
 
 model InvoiceLine {

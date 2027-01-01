@@ -9,6 +9,7 @@ import { formatAed, getInvoiceForActor, statusLabel } from "@/server/finance";
 import { syncRentalCharges } from "@/server/rta-charges";
 import { formatDate, formatDateTime } from "@/lib/utils";
 import { lineSortIndex, paymentTransactionId } from "@/lib/invoice-lines";
+import { onlineProviderLabel } from "@/lib/payment-gateways";
 import { FinanceFrame } from "../../finance-frame";
 import {
   DepositActions,
@@ -167,7 +168,7 @@ export default async function InvoicePage({
                 invoice.payments.map((payment) => (
                   <div key={payment.id} className="rounded-md border px-3 py-2 text-sm">
                     <p className="font-medium">
-                      {formatAed(payment.amountAed)} · {statusLabel(payment.method)}
+                      {formatAed(payment.amountAed)} · {onlineProviderLabel(payment.provider) ?? statusLabel(payment.method)}
                     </p>
                     <p className="text-muted-foreground">
                       Transaction ID {paymentTransactionId(payment)} · {formatDateTime(payment.paidAt)}
@@ -275,7 +276,7 @@ export default async function InvoicePage({
                 <div key={payment.id} className="border-b pb-3 last:border-0">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                     <p className="font-medium">
-                      {formatAed(payment.amountAed)} · {statusLabel(payment.method)}
+                      {formatAed(payment.amountAed)} · {onlineProviderLabel(payment.provider) ?? statusLabel(payment.method)}
                     </p>
                     <p className="text-muted-foreground">
                       Transaction ID {paymentTransactionId(payment)} · {formatDateTime(payment.paidAt)}
@@ -287,6 +288,12 @@ export default async function InvoicePage({
                       Refund {formatAed(refund.amountAed)} — {refund.reason}
                     </p>
                   ))}
+                  {invoice.viewerIsAdmin && onlineProviderLabel(payment.provider) ? (
+                    <p className="text-sm text-muted-foreground">
+                      A refund here is only recorded. Send the money from your{" "}
+                      {onlineProviderLabel(payment.provider)} account.
+                    </p>
+                  ) : null}
                   {invoice.viewerIsAdmin && payment.amountAed - refunded > 0 ? (
                     <RefundForm
                       paymentId={payment.id}

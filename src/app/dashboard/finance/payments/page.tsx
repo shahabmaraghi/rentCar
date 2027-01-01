@@ -5,6 +5,7 @@ import { authOptions } from "@/lib/auth";
 import { Badge } from "@/components/ui/badge";
 import { formatAed, listPayments, statusLabel } from "@/server/finance";
 import { paymentTransactionId } from "@/lib/invoice-lines";
+import { onlineProviderLabel } from "@/lib/payment-gateways";
 import { formatDateTime } from "@/lib/utils";
 import { FinanceFrame } from "../finance-frame";
 import type { Metadata } from "next";
@@ -57,7 +58,7 @@ export default async function PaymentsPage() {
                     </td>
                     <td className="px-4 py-3">{payment.invoice.booking.vehicle.modelName}</td>
                     <td className="px-4 py-3">
-                      <Badge variant="secondary">{statusLabel(payment.method)}</Badge>
+                      <Badge variant="secondary">{onlineProviderLabel(payment.provider) ?? statusLabel(payment.method)}</Badge>
                     </td>
                     <td className="px-4 py-3">{paymentTransactionId(payment)}</td>
                     <td className="px-4 py-3">{formatAed(payment.amountAed)}</td>

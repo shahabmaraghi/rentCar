@@ -1,5 +1,6 @@
 import { prisma } from "@/server/db";
 import { INVOICE_LINE_ORDER, LINE_LABELS } from "@/lib/invoice-lines";
+import { onlineProviderLabel } from "@/lib/payment-gateways";
 import { ensureInvoices, money, statusLabel } from "@/server/finance";
 import { applyDemoReportsIfEmpty } from "@/server/admin-report-demo";
 
@@ -276,7 +277,7 @@ export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
         invoiceNumber: payment.invoice.number,
         vehicle: payment.invoice.booking.vehicle.modelName,
         amountAed: payment.amountAed,
-        method: statusLabel(payment.method),
+        method: onlineProviderLabel(payment.provider) ?? statusLabel(payment.method),
         transactionId: payment.transactionId.trim() || payment.reference.trim() || "—",
         paidAt: payment.paidAt,
       })),

@@ -4,22 +4,48 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { ApiError } from "@/server/http";
-import { payOwnInvoice } from "@/server/finance";
+import { completeSimulatedPayment, startPayment } from "@/server/payments/service";
 
-export async function payRentalAction(formData: FormData) {
-  const bookingId = String(formData.get("bookingId") || "");
-  const invoiceId = String(formData.get("invoiceId") || "");
+async function requireRenter(returnPath: string) {
   const session = await getServerSession(authOptions);
-  if (!session?.user.id) {
-    redirect(`/login?callbackUrl=${encodeURIComponent(`/rentals/booking/${bookingId}/pay`)}`);
-  }
+  if (!session?.user.id) redirect(`/login?callbackUrl=${encodeURIComponent(returnPath)}`);
+  return session.user.id;
+}
 
+export async function startPaymentAction(formData: FormData) {
+  const bookingId = encodeURIComponent(String(formData.get("bookingId") || ""));
+  const gateway = String(formData.get("gateway") || "");
+  const payPath = `/rentals/booking/${bookingId}/pay`;
+  const actorId = await requireRenter(payPath);
+
+  let destination: string;
   try {
-    await payOwnInvoice(session.user.id, invoiceId);
+    destination = await startPayment(actorId, bookingId, gateway);
   } catch (error) {
-    const code = error instanceof ApiError ? "blocked" : "failed";
-    redirect(`/rentals/booking/${bookingId}/pay?notice=${code}`);
+    if (!(error instanceof ApiError)) console.error("Could not start a payment", error);
+    const notice = error instanceof ApiError ? error.message : "The payment could not be started. Try again.";
+    destination = `${payPath}?notice=${encodeURIComponent(notice)}`;
   }
 
-  redirect(`/dashboard/finance/invoices/${invoiceId}`);
+  redirect(destination);
+}
+
+export async function completeTestPaymentAction(formData: FormData) {
+  const bookingId = encodeURIComponent(String(formData.get("bookingId") || ""));
+  const attemptId = String(formData.get("attemptId") || "");
+  const requested = String(formData.get("outcome") || "");
+  const outcome = requested === "approve" || requested === "decline" ? requested : "cancel";
+  const payPath = `/rentals/booking/${bookingId}/pay`;
+  const actorId = await requireRenter(payPath);
+
+  let destination: string;
+  try {
+    destination = await completeSimulatedPayment(actorId, attemptId, outcome);
+  } catch (error) {
+    if (!(error instanceof ApiError)) console.error("Could not finish a test payment", error);
+    const notice = error instanceof ApiError ? error.message : "The test payment could not be finished.";
+    destination = `${payPath}?notice=${encodeURIComponent(notice)}`;
+  }
+
+  redirect(destination);
 }
