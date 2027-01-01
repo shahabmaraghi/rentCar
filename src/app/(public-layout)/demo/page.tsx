@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { getAllVehicles } from "@/data-access/vehicle";
+import { listVehicles } from "@/server/vehicles";
 import { formatAed } from "@/server/finance";
 import { getVehicleTypeMeta } from "@/types/vehicle.type";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +16,7 @@ export default async function DemoFleetPage({
   searchParams: Promise<{ modelName?: string }>;
 }) {
   const { modelName } = await searchParams;
-  const { data: vehicles } = await getAllVehicles({
+  const { data: vehicles } = await listVehicles({
     pageNumber: 1,
     pageSize: 50,
     modelName: modelName || undefined,
@@ -59,6 +59,7 @@ export default async function DemoFleetPage({
                     src={image}
                     alt={vehicle.modelName}
                     fill
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                     className="object-cover"
                   />
                 </Link>

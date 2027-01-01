@@ -6,9 +6,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, Clock, Phone, User, Car } from "lucide-react";
+import { Calendar, Car, FileText, Mail, Phone, User } from "lucide-react";
 import { BookingWithVehicle } from "@/types/booking.type";
-import { formatDateTime, formatTime } from "@/lib/utils";
+import { formatDateTime } from "@/lib/utils";
+import { formatAed, statusLabel } from "@/server/finance";
 import QrScannerDrawer from "./qr-scanner";
 import { CancelBookingDialog } from "./cancel-booking-dialog";
 import CompleteBookingDialog from "./complete-booking-dialog";
@@ -31,7 +32,7 @@ const getStatusInfo = (status: number) => {
       };
     case 1:
       return {
-        label: "Confirmed",
+        label: "Picked up",
         variant: "default" as const,
         color:
           "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
@@ -79,8 +80,8 @@ export function BookingCard({ booking, canManage = true }: BookingCardProps) {
           <div className="w-full">
             <p className="font-medium">{booking.vehicleDetails.modelName}</p>
             <p className="text-sm text-muted-foreground">
-              {booking.vehicleDetails.color} •{" "}
-              {booking.vehicleDetails.description}
+              {booking.vehicleDetails.plateNumber} •{" "}
+              {booking.vehicleDetails.color}
             </p>
           </div>
         </div>
@@ -89,10 +90,16 @@ export function BookingCard({ booking, canManage = true }: BookingCardProps) {
         <div className="flex items-start gap-3">
           <Calendar className="h-5 w-5 text-muted-foreground mt-0.5" />
           <div>
-            <p className="font-medium">{formatDateTime(booking.startTime)}</p>
-            <p className="text-sm text-muted-foreground flex items-center gap-1">
-              <Clock className="h-3 w-3" />
-              {formatTime(booking.startTime)} - {formatTime(booking.endTime)}
+            <p className="text-sm">
+              <span className="text-muted-foreground">Pickup </span>
+              <span className="font-medium">{formatDateTime(booking.startTime)}</span>
+            </p>
+            <p className="text-sm">
+              <span className="text-muted-foreground">Return </span>
+              <span className="font-medium">{formatDateTime(booking.endTime)}</span>
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Booked {formatDateTime(booking.createdAt)}
             </p>
           </div>
         </div>
@@ -106,6 +113,50 @@ export function BookingCard({ booking, canManage = true }: BookingCardProps) {
               <Phone className="h-3 w-3" />
               {booking.bookerPhone}
             </p>
+            {booking.bookerEmail ? (
+              <p className="text-sm text-muted-foreground flex items-center gap-1 break-all">
+                <Mail className="h-3 w-3 shrink-0" />
+                {booking.bookerEmail}
+              </p>
+            ) : null}
+          </div>
+        </div>
+
+        {/* Contract and payment */}
+        <div className="flex items-start gap-3">
+          <FileText className="h-5 w-5 text-muted-foreground mt-0.5" />
+          <div className="w-full space-y-1 text-sm">
+            <p className="flex justify-between gap-2">
+              <span className="text-muted-foreground">Contract</span>
+              <span className="font-medium">
+                {booking.contract?.status === "signed" ? "Signed" : "Not signed"}
+              </span>
+            </p>
+            {booking.invoice ? (
+              <>
+                <p className="flex justify-between gap-2">
+                  <span className="text-muted-foreground">Payment</span>
+                  <span className="font-medium">
+                    {statusLabel(booking.invoice.status)}
+                  </span>
+                </p>
+                <p className="flex justify-between gap-2">
+                  <span className="text-muted-foreground">Paid / total</span>
+                  <span className="font-medium">
+                    {formatAed(booking.invoice.paidAed)} /{" "}
+                    {formatAed(booking.invoice.totalAed)}
+                  </span>
+                </p>
+                <Link
+                  href={`/dashboard/finance/invoices/${booking.invoice.id}`}
+                  className="inline-block text-primary hover:underline"
+                >
+                  Invoice {booking.invoice.number}
+                </Link>
+              </>
+            ) : (
+              <p className="text-muted-foreground">No invoice yet</p>
+            )}
           </div>
         </div>
       </CardContent>

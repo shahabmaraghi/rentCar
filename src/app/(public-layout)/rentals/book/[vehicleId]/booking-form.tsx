@@ -42,6 +42,21 @@ export function BookingForm({
 }) {
   const router = useRouter();
 
+  const now = new Date();
+  const morning = new Date(now);
+  morning.setHours(10, 0, 0, 0);
+  const startDefault =
+    morning.getTime() > now.getTime() + 5 * 60 * 1000
+      ? morning
+      : (() => {
+          const soon = new Date(now);
+          soon.setMinutes(soon.getMinutes() + 30, 0, 0);
+          return soon;
+        })();
+  const endDefault = new Date(now);
+  endDefault.setDate(endDefault.getDate() + 1);
+  endDefault.setHours(10, 0, 0, 0);
+
   const form = useForm<BookingCreation>({
     resolver: zodResolver(bookingCreationSchema),
     defaultValues: {
@@ -49,6 +64,8 @@ export function BookingForm({
       bookerEmail: renter.email,
       bookerPhone: renter.phone,
       vehicleId: vehicleToBook.id,
+      startTime: startDefault,
+      endTime: endDefault,
     },
   });
 
@@ -57,7 +74,12 @@ export function BookingForm({
       console.error("Booking creation failed:", error);
 
       toast.error("Oops! Something went wrong.", {
-        description: error.thrownError?.message || "Please try again later.",
+        description:
+          (typeof error.serverError === "object" && error.serverError && "error" in error.serverError
+            ? String(error.serverError.error)
+            : null) ||
+          error.thrownError?.message ||
+          "Please try again later.",
         richColors: true,
       });
     },
@@ -113,7 +135,7 @@ export function BookingForm({
                         value={field.value}
                         onChange={field.onChange}
                         placeholder="Select start date & time"
-                        disabled={(date) => date < new Date()}
+                        minDate={new Date()}
                       />
                     </FormControl>
                     <FormMessage />
@@ -133,13 +155,7 @@ export function BookingForm({
                         value={field.value}
                         onChange={field.onChange}
                         placeholder="Select end date & time"
-                        disabled={(date) => {
-                          const startTime = form.getValues("startTime");
-                          return (
-                            date < new Date() ||
-                            (startTime && date <= startTime)
-                          );
-                        }}
+                        minDate={form.getValues("startTime") ?? new Date()}
                       />
                     </FormControl>
                     <FormMessage />

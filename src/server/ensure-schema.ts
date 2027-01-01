@@ -19,6 +19,11 @@ const CUSTOM_PAGE_SQL = [
   `CREATE UNIQUE INDEX IF NOT EXISTS "CustomPage_path_key" ON "CustomPage"("path")`,
 ];
 
+const BOOKING_PICKUP_SQL = [
+  `ALTER TABLE "Booking" ADD COLUMN "pickupNonce" TEXT`,
+  `ALTER TABLE "Booking" ADD COLUMN "pickupUsedAt" DATETIME`,
+];
+
 type SchemaObject = {
   type: string;
   name: string;
@@ -79,6 +84,18 @@ async function applyFallbackSchema(client: PrismaClient) {
   for (const statement of CUSTOM_PAGE_SQL) {
     await client.$executeRawUnsafe(statement);
   }
+  await addPickupColumns(client);
+}
+
+async function addPickupColumns(client: PrismaClient) {
+  const columns = await listColumns(client, "Booking");
+  const existing = new Set(columns.map((column) => column.name));
+
+  for (const statement of BOOKING_PICKUP_SQL) {
+    const name = statement.includes("pickupNonce") ? "pickupNonce" : "pickupUsedAt";
+    if (existing.has(name)) continue;
+    await client.$executeRawUnsafe(statement);
+  }
 }
 
 async function addMissingColumns(
@@ -133,7 +150,11 @@ export async function ensureRuntimeSchema(databaseUrl: string) {
       const hasCustomPage = tables.some(
         (item) => item.type === "table" && item.name === "CustomPage"
       );
-      if (hasCustomPage) return false;
+      const before = await listColumns(target, "Booking");
+      await addPickupColumns(target);
+      const after = await listColumns(target, "Booking");
+      const pickupChanged = after.length !== before.length;
+      if (hasCustomPage) return pickupChanged;
       await applyFallbackSchema(target);
       return true;
     }

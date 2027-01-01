@@ -12,6 +12,13 @@ export const UAE_PASS_INELIGIBLE =
 
 export const UAE_PASS_LOGIN_CANCELLED = "User cancelled the login.";
 
+export const UAE_PASS_STAGING_NOTICE =
+  "UAE PASS is on the staging environment. A live UAE PASS phone number will not work here. Use a staging UAE PASS account, enter the mobile as 9715XXXXXXXX, complete the reCaptcha, then approve the request in the UAE PASS staging app.";
+
+export function isUaePassStaging() {
+  return (process.env.UAEPASS_ENV || "staging") !== "production";
+}
+
 const SCOPE = "urn:uae:digitalid:profile:general";
 const ACR = "urn:safelayer:tws:policies:authentication:level:low";
 const SIGN_SCOPE = "urn:safelayer:eidas:sign:process:document";
@@ -27,11 +34,47 @@ export type UaePassProfile = {
   userType?: string;
 };
 
-export function appBase() {
-  return (process.env.NEXTAUTH_URL || "http://localhost:3000").replace(/\/$/, "");
+function requestBase(request?: Request) {
+  if (!request) return "";
+
+  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const host = forwardedHost || request.headers.get("host")?.trim() || "";
+  if (!host) return "";
+
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  const proto =
+    forwardedProto ||
+    (host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https");
+  return `${proto}://${host}`.replace(/\/$/, "");
 }
 
-export function uaePassConfig() {
+export function appBase(request?: Request) {
+  const fromRequest = requestBase(request);
+  if (fromRequest) return fromRequest;
+
+  const configured = (process.env.NEXTAUTH_URL || "").replace(/\/$/, "");
+  if (configured) return configured;
+
+  const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.replace(/^https?:\/\//, "");
+  if (productionHost) return `https://${productionHost}`.replace(/\/$/, "");
+
+  return "http://localhost:3002";
+}
+
+function redirectUriFor(request?: Request) {
+  const base = appBase(request);
+  const configured = process.env.UAEPASS_REDIRECT_URI?.trim();
+  if (configured) {
+    try {
+      if (new URL(configured).host === new URL(base).host) return configured;
+    } catch {
+      // Fall through to the current site callback.
+    }
+  }
+  return `${base}/api/uaepass/callback`;
+}
+
+export function uaePassConfig(request?: Request) {
   const staging = (process.env.UAEPASS_ENV || "staging") !== "production";
   const host = staging ? "https://stg-id.uaepass.ae" : "https://id.uaepass.ae";
   const clientId = process.env.UAEPASS_CLIENT_ID || (staging ? "sandbox_stage" : "");
@@ -44,7 +87,7 @@ export function uaePassConfig() {
   return {
     clientId,
     clientSecret,
-    redirectUri: process.env.UAEPASS_REDIRECT_URI || `${appBase()}/api/uaepass/callback`,
+    redirectUri: redirectUriFor(request),
     authorize: `${host}/idshub/authorize`,
     token: `${host}/idshub/token`,
     userinfo: `${host}/idshub/userinfo`,
@@ -54,13 +97,13 @@ export function uaePassConfig() {
   };
 }
 
-function basicAuth() {
-  const { clientId, clientSecret } = uaePassConfig();
+function basicAuth(request?: Request) {
+  const { clientId, clientSecret } = uaePassConfig(request);
   return Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
 }
 
-export function authorizationUrl(state: string) {
-  const config = uaePassConfig();
+export function authorizationUrl(state: string, request?: Request) {
+  const config = uaePassConfig(request);
   const url = new URL(config.authorize);
   url.searchParams.set("response_type", "code");
   url.searchParams.set("client_id", config.clientId);
@@ -72,9 +115,9 @@ export function authorizationUrl(state: string) {
   return url.toString();
 }
 
-export function logoutUrl() {
-  const url = new URL(uaePassConfig().logout);
-  url.searchParams.set("redirect_uri", appBase());
+export function logoutUrl(request?: Request) {
+  const url = new URL(uaePassConfig(request).logout);
+  url.searchParams.set("redirect_uri", appBase(request));
   return url.toString();
 }
 
@@ -92,19 +135,21 @@ async function readJson(response: Response) {
   }
 }
 
-export async function exchangeAuthorizationCode(code: string) {
-  const config = uaePassConfig();
-  const url = new URL(config.token);
-  url.searchParams.set("grant_type", "authorization_code");
-  url.searchParams.set("redirect_uri", config.redirectUri);
-  url.searchParams.set("code", code);
+export async function exchangeAuthorizationCode(code: string, request?: Request) {
+  const config = uaePassConfig(request);
+  const form = new URLSearchParams({
+    grant_type: "authorization_code",
+    redirect_uri: config.redirectUri,
+    code,
+  });
 
-  const response = await fetch(url, {
+  const response = await fetch(config.token, {
     method: "POST",
     headers: {
-      Authorization: `Basic ${basicAuth()}`,
-      "Content-Type": "multipart/form-data",
+      Authorization: `Basic ${basicAuth(request)}`,
+      "Content-Type": "application/x-www-form-urlencoded",
     },
+    body: form,
     cache: "no-store",
   });
   const body = await readJson(response);
@@ -116,8 +161,8 @@ export async function exchangeAuthorizationCode(code: string) {
   return accessToken;
 }
 
-export async function fetchUserInfo(accessToken: string): Promise<UaePassProfile> {
-  const response = await fetch(uaePassConfig().userinfo, {
+export async function fetchUserInfo(accessToken: string, request?: Request): Promise<UaePassProfile> {
+  const response = await fetch(uaePassConfig(request).userinfo, {
     headers: { Authorization: `Bearer ${accessToken}` },
     cache: "no-store",
   });
@@ -232,6 +277,11 @@ export async function consumeUaePassTicket(ticket: string) {
   const cached = recentTickets.get(ticket);
   if (cached && cached.expires > Date.now()) return cached.value;
 
+  if (process.env.VERCEL) {
+    const { expireRemoteDatabaseCache } = await import("@/server/database-store");
+    expireRemoteDatabaseCache();
+  }
+
   const row = await prisma.uaePassTicket.findUnique({ where: { id: ticket } });
   if (!row || row.expiresAt.getTime() < Date.now()) return null;
   await prisma.uaePassTicket.delete({ where: { id: ticket } }).catch(() => undefined);
@@ -242,8 +292,8 @@ export async function consumeUaePassTicket(ticket: string) {
   return value;
 }
 
-export async function signingAccessToken() {
-  const config = uaePassConfig();
+export async function signingAccessToken(request?: Request) {
+  const config = uaePassConfig(request);
   const body = new URLSearchParams({
     grant_type: "client_credentials",
     scope: SIGN_SCOPE,
@@ -251,7 +301,7 @@ export async function signingAccessToken() {
   const response = await fetch(config.signToken, {
     method: "POST",
     headers: {
-      Authorization: `Basic ${basicAuth()}`,
+      Authorization: `Basic ${basicAuth(request)}`,
       "Content-Type": "application/x-www-form-urlencoded",
     },
     body,
@@ -351,13 +401,13 @@ export function signerProcessBody(callbackUrl: string) {
   };
 }
 
-export async function createSignerProcess(pdf: Uint8Array, callbackUrl: string) {
-  const token = await signingAccessToken();
+export async function createSignerProcess(pdf: Uint8Array, callbackUrl: string, request?: Request) {
+  const token = await signingAccessToken(request);
   const form = new FormData();
   form.append("process", JSON.stringify(signerProcessBody(callbackUrl)));
   form.append("document", new Blob([Buffer.from(pdf)], { type: "application/pdf" }), "rental-contract.pdf");
 
-  const response = await fetch(uaePassConfig().signerProcesses, {
+  const response = await fetch(uaePassConfig(request).signerProcesses, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,

@@ -9,16 +9,15 @@ export class ActionError extends Error {
 
 export const actionClient = createSafeActionClient({
   handleServerError: (error) => {
-    if (error instanceof ActionError) {
+    if (error instanceof ActionError || error instanceof Error) {
       return {
         error: error.message,
-        statusCode: error.statusCode, // Include status code in the response
+        statusCode: error instanceof ActionError ? error.statusCode : 500,
       };
     }
-    // Fallback for unexpected errors
     return {
       error: "An unexpected error occurred",
-      statusCode: 500, // Default to 500 for generic server errors
+      statusCode: 500,
     };
   },
 });

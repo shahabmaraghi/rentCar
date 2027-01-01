@@ -91,6 +91,8 @@ model Booking {
   vehicleId   String
   status      Int      @default(0)
   tarsContractDid String?
+  pickupNonce String?
+  pickupUsedAt DateTime?
   createdAt   DateTime @default(now())
   user        User     @relation("FleetBookings", fields: [userId], references: [id])
   renter      User?    @relation("RenterBookings", fields: [renterId], references: [id])

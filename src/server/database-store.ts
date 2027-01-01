@@ -125,6 +125,11 @@ async function downloadRemoteSnapshot(
   }
 }
 
+export function expireRemoteDatabaseCache() {
+  lastRemoteCheckAt = 0;
+  lastRemoteVersion = 0;
+}
+
 export function withDatabaseLock<T>(fn: () => Promise<T>) {
   const run = lockChain.then(fn, fn);
   lockChain = run.then(

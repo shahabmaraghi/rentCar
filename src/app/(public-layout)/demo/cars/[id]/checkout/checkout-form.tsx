@@ -24,11 +24,21 @@ export function DemoCheckoutForm({
   const [phone, setPhone] = useState(renter.phone);
   const { execute, isPending } = useAction(createBookingAction, {
     onError: ({ error }) => {
-      toast.error(error.thrownError?.message || "The booking could not be created.", {
+      const message =
+        (typeof error.serverError === "object" && error.serverError && "error" in error.serverError
+          ? String(error.serverError.error)
+          : null) ||
+        error.thrownError?.message ||
+        "The booking could not be created.";
+      toast.error(message, {
         richColors: true,
       });
     },
     onSuccess: ({ data }) => {
+      if (!data?.id) {
+        toast.error("The booking was created, but the contract could not be opened.");
+        return;
+      }
       router.push(`/rentals/booking/${data.id}/contract`);
     },
   });
@@ -59,7 +69,7 @@ export function DemoCheckoutForm({
         />
       </div>
       <Button type="submit" className="w-full" disabled={isPending}>
-        Confirm and continue to the contract
+        {isPending ? "Creating booking..." : "Confirm and continue to the contract"}
       </Button>
     </form>
   );

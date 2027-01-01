@@ -141,7 +141,7 @@ export async function getUserById(id: string) {
 
 export async function getUserStats(userId: string) {
   const admin = await prisma.userRole.findFirst({
-    where: { userId, role: { name: "Admin" } },
+    where: { userId, role: { name: { in: ["Admin", "SuperAdmin"] } } },
   });
   const bookingWhere = admin ? { userId } : { renterId: userId };
   const [totalVehicles, totalBookings, totalCompletedBookings, totalActiveBookings] =

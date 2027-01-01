@@ -17,7 +17,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Calendar, Car, Info, TrendingUp } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Metadata } from "next";
-import { isAdmin } from "@/lib/roles";
+import { isAdmin, isSuperAdmin } from "@/lib/roles";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
 
 export default async function Dashboard() {
   const session = await getServerSession(authOptions);
-  const admin = isAdmin(session?.user.roles);
+  const admin = isAdmin(session?.user.roles) || isSuperAdmin(session?.user.roles);
 
   const [userStats, adminStats] = await Promise.all([
     getUserStats(session?.user.id),

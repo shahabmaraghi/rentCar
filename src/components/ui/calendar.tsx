@@ -19,15 +19,30 @@ function Calendar({
   buttonVariant = "ghost",
   formatters,
   components,
+  startMonth,
+  endMonth,
   ...props
 }: React.ComponentProps<typeof DayPicker> & {
   buttonVariant?: React.ComponentProps<typeof Button>["variant"]
 }) {
   const defaultClassNames = getDefaultClassNames()
+  const today = new Date()
+  const resolvedStartMonth =
+    startMonth ??
+    (captionLayout === "label"
+      ? undefined
+      : new Date(today.getFullYear(), today.getMonth(), 1))
+  const resolvedEndMonth =
+    endMonth ??
+    (captionLayout === "label"
+      ? undefined
+      : new Date(today.getFullYear() + 2, today.getMonth(), 1))
 
   return (
     <DayPicker
       showOutsideDays={showOutsideDays}
+      startMonth={resolvedStartMonth}
+      endMonth={resolvedEndMonth}
       className={cn(
         "bg-background group/calendar p-3 [--cell-size:--spacing(8)] [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent",
         String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,

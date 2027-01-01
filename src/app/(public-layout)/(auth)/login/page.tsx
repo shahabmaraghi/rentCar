@@ -1,7 +1,12 @@
 import { Metadata } from "next";
 import LoginForm from "./login-form";
 import { safeCallbackUrl } from "@/lib/roles";
-import { UAE_PASS_INELIGIBLE, UAE_PASS_LOGIN_CANCELLED } from "@/server/uaepass";
+import {
+  UAE_PASS_INELIGIBLE,
+  UAE_PASS_LOGIN_CANCELLED,
+  UAE_PASS_STAGING_NOTICE,
+  isUaePassStaging,
+} from "@/server/uaepass";
 
 export const metadata: Metadata = {
   title: "Renta | Login",
@@ -25,7 +30,11 @@ const LoginPage = async ({
   return (
     <div className="w-full flex flex-col items-center justify-center">
       <div className="w-full max-w-lg p-2">
-        <LoginForm callbackUrl={safeCallbackUrl(callbackUrl)} notice={notice} />
+        <LoginForm
+          callbackUrl={safeCallbackUrl(callbackUrl)}
+          notice={notice}
+          stagingNotice={isUaePassStaging() ? UAE_PASS_STAGING_NOTICE : undefined}
+        />
       </div>
     </div>
   );

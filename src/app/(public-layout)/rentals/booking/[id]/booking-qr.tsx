@@ -1,17 +1,18 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Download } from "lucide-react";
 import QRCode from "react-qr-code";
 import { Button } from "@/components/ui/button";
 
-const BookingQr = ({ bookingId }: { bookingId: string }) => {
+const BookingQr = ({
+  pickupUrl,
+  bookingId,
+}: {
+  pickupUrl: string;
+  bookingId: string;
+}) => {
   const [isDownloading, setIsDownloading] = useState(false);
-  const [bookingUrl, setBookingUrl] = useState("");
-
-  useEffect(() => {
-    setBookingUrl(`${window.location.origin}/rentals/booking/${bookingId}`);
-  }, [bookingId]);
 
   const handleDownload = () => {
     setIsDownloading(true);
@@ -22,34 +23,27 @@ const BookingQr = ({ bookingId }: { bookingId: string }) => {
       return;
     }
 
-    // Convert SVG to string
     const svgData = new XMLSerializer().serializeToString(svg);
     const svgBlob = new Blob([svgData], { type: "image/svg+xml" });
     const url = URL.createObjectURL(svgBlob);
 
-    // Create canvas and image
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
     const img = new Image();
 
     img.onload = () => {
-      // Set canvas size to 1024x1024 for high quality
       const canvasSize = 1024;
-      const padding = 80; // pixels of padding on each side
+      const padding = 80;
       const qrSize = canvasSize - padding * 2;
 
       canvas.width = canvasSize;
       canvas.height = canvasSize;
 
-      // Fill white background
       if (ctx) {
         ctx.fillStyle = "white";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        // Draw QR code image with padding
         ctx.drawImage(img, padding, padding, qrSize, qrSize);
 
-        // Convert to PNG and download
         canvas.toBlob(
           (blob) => {
             if (blob) {
@@ -58,7 +52,7 @@ const BookingQr = ({ bookingId }: { bookingId: string }) => {
               link.href = imageUrl;
               link.download = `${bookingId
                 .toLowerCase()
-                .replace(/\s+/g, "-")}-qr-code.png`;
+                .replace(/\s+/g, "-")}-pickup-qr.png`;
               document.body.appendChild(link);
               link.click();
               document.body.removeChild(link);
@@ -77,17 +71,15 @@ const BookingQr = ({ bookingId }: { bookingId: string }) => {
 
   return (
     <div className="flex flex-col items-center justify-center gap-4 max-w-sm">
-      <div className="bg-white p-4 w-full" data-booking-url={bookingUrl}>
-        {bookingUrl ? (
-          <QRCode
-            size={256}
-            style={{ height: "auto", maxWidth: "100%", width: "100%" }}
-            value={bookingUrl}
-            viewBox={`0 0 256 256`}
-            className="qr-code-svg"
-          />
-        ) : null}
-        <p className="mt-3 break-all text-center text-xs text-muted-foreground">{bookingUrl}</p>
+      <div className="bg-white p-4 w-full" data-pickup-url={pickupUrl}>
+        <QRCode
+          size={256}
+          style={{ height: "auto", maxWidth: "100%", width: "100%" }}
+          value={pickupUrl}
+          viewBox={`0 0 256 256`}
+          className="qr-code-svg"
+        />
+        <p className="mt-3 break-all text-center text-xs text-muted-foreground">{pickupUrl}</p>
       </div>
       <Button
         onClick={handleDownload}

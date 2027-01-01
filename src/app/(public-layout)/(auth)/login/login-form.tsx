@@ -35,9 +35,11 @@ import { Separator } from "@/components/ui/separator";
 const LoginForm = ({
   callbackUrl = "/dashboard",
   notice,
+  stagingNotice,
 }: {
   callbackUrl?: string;
   notice?: string;
+  stagingNotice?: string;
 }) => {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
@@ -192,8 +194,15 @@ const LoginForm = ({
           </form>
         </Form>
         {notice ? <p className="mt-4 text-sm text-amber-800">{notice}</p> : null}
+        {stagingNotice ? (
+          <p className="mt-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+            {stagingNotice}
+          </p>
+        ) : null}
         <Button asChild className="mt-4 bg-black text-white hover:bg-neutral-800">
-          <a href={`/api/uaepass/login?next=${encodeURIComponent(callbackUrl)}`}>
+          <a
+            href={`/api/uaepass/login?next=${encodeURIComponent(callbackUrl || "/dashboard")}`}
+          >
             Sign in with UAE PASS
           </a>
         </Button>

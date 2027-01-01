@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { getVehicleById } from "@/data-access/vehicle";
+import { getVehicleById } from "@/server/vehicles";
 import { formatAed, previewQuote } from "@/server/finance";
 import { formatDateTime } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -19,11 +19,18 @@ export default async function DemoCheckoutPage({
   const { start, end } = await searchParams;
   const startDate = start ? new Date(start) : null;
   const endDate = end ? new Date(end) : null;
-  if (!startDate || !endDate || Number.isNaN(startDate.getTime()) || endDate <= startDate) {
+  if (
+    !startDate ||
+    !endDate ||
+    Number.isNaN(startDate.getTime()) ||
+    Number.isNaN(endDate.getTime()) ||
+    endDate <= startDate ||
+    startDate.getTime() < Date.now() - 5 * 60 * 1000
+  ) {
     redirect(`/demo/cars/${id}`);
   }
 
-  const vehicle = await getVehicleById(id).catch(() => null);
+  const vehicle = await getVehicleById(id);
   if (!vehicle) notFound();
 
   const quote = previewQuote(
@@ -46,8 +53,8 @@ export default async function DemoCheckoutPage({
         </Link>
         <h1 className="mt-3 text-3xl font-semibold">Checkout</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          {formatDateTime(startDate)} – {formatDateTime(endDate)} · {quote.days} day
-          {quote.days === 1 ? "" : "s"}
+          {formatDateTime(startDate)} – {formatDateTime(endDate)} · {quote.days}{" "}
+          {quote.days === 1 ? "day" : "days"}
         </p>
         <div className="mt-6 divide-y rounded-xl border">
           {quote.lines.map((line) => (

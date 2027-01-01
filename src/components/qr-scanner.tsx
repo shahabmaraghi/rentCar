@@ -15,80 +15,52 @@ import {
 import { Button } from "./ui/button";
 import { useState } from "react";
 import { useAction } from "next-safe-action/hooks";
-import { updateBookingStatusAction } from "@/app/dashboard/bookings/actions";
+import { confirmPickupAction } from "@/app/dashboard/pickup/actions";
 import { toast } from "sonner";
 import { LoaderCircle } from "lucide-react";
 
-function scannedBookingId(raw: string) {
-  const value = raw.trim();
-  if (/^[0-9a-f-]{36}$/i.test(value)) return value;
-  try {
-    const match = new URL(value).pathname.match(/\/rentals\/booking\/([0-9a-f-]{36})/i);
-    return match?.[1] ?? "";
-  } catch {
-    return "";
-  }
-}
-
-const QrScannerDrawer = ({ bookingId }: { bookingId: string }) => {
+const QrScannerDrawer = ({ bookingId }: { bookingId?: string }) => {
   const [open, setOpen] = useState<boolean>(false);
 
-  const { execute, isPending } = useAction(updateBookingStatusAction, {
+  const { execute, isPending } = useAction(confirmPickupAction, {
     onError: ({ error }) => {
-      console.error("Booking update failed:", error);
-
-      toast.error("Oops! Something went wrong.", {
-        description: error.thrownError?.message || "Please try again later.",
+      toast.error("Pickup was not confirmed.", {
+        description:
+          (typeof error.serverError === "object" && error.serverError && "error" in error.serverError
+            ? String(error.serverError.error)
+            : null) ||
+          error.thrownError?.message ||
+          "Scan a valid paid pickup code.",
         richColors: true,
       });
     },
-    onSuccess: () => {
-      toast.success("Success!", {
-        description: "Booking confirmed.",
+    onSuccess: ({ data }) => {
+      toast.success("Pickup confirmed.", {
+        description: data
+          ? `${data.vehicleName} · ${data.plateNumber} is ready to hand over.`
+          : "The renter can take the vehicle.",
         richColors: true,
       });
+      setOpen(false);
     },
   });
-  const handleScan = (bookingIdFromQr: string) => {
-    const bodyObject = {
-      id: bookingId,
-      status: 1,
-    };
 
-    if (scannedBookingId(bookingIdFromQr).toLowerCase() !== bookingId.toLowerCase()) {
-      toast.error("Something went wrong", {
-        richColors: true,
-        description: `You are scanning an invalid QR code for this booking.`,
-      });
-
-      return;
-    }
-
-    try {
-      execute(bodyObject);
-    } catch (error) {
-      toast.error("Something went wrong", {
-        richColors: true,
-        description: `Try again later. Error: ${error}`,
-      });
-
-      console.error(error);
-    }
-
-    setOpen(false);
+  const handleScan = (rawValue: string) => {
+    if (isPending) return;
+    execute({ token: rawValue, bookingId });
   };
 
   return (
     <Drawer open={open} onOpenChange={setOpen}>
       <DrawerTrigger asChild>
-        <Button size="sm">Confirm booking</Button>
+        <Button size="sm">{bookingId ? "Scan pickup QR" : "Scan renter QR"}</Button>
       </DrawerTrigger>
       <DrawerContent>
         <div className="mx-auto w-full max-w-md">
           <DrawerHeader>
-            <DrawerTitle>Scan Booking QR</DrawerTitle>
+            <DrawerTitle>Scan pickup QR</DrawerTitle>
             <DrawerDescription>
-              Scan the booking QR code from the renter to confirm.
+              Scan the renter pickup code. The booking must be signed and paid.
             </DrawerDescription>
           </DrawerHeader>
           {isPending ? (

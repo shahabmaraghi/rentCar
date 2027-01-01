@@ -19,21 +19,59 @@ interface DateTimePickerProps {
   label?: string;
   placeholder?: string;
   disabled?: (date: Date) => boolean;
+  minDate?: Date;
   className?: string;
+}
+
+function formatPickerDate(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${day}/${month}/${year}`;
+}
+
+function startOfDay(date: Date) {
+  const next = new Date(date);
+  next.setHours(0, 0, 0, 0);
+  return next;
+}
+
+function startOfToday() {
+  return startOfDay(new Date());
+}
+
+function applyTime(date: Date, time: string) {
+  const [hours, minutes] = time.split(":").map(Number);
+  const next = new Date(date);
+  next.setHours(hours || 0, minutes || 0, 0, 0);
+  return next;
+}
+
+function futureTimeOn(date: Date, time: string) {
+  const next = applyTime(date, time);
+  if (next.getTime() >= Date.now()) return next;
+
+  const bumped = new Date();
+  bumped.setMinutes(bumped.getMinutes() + 30, 0, 0);
+  if (startOfDay(bumped).getTime() !== startOfDay(date).getTime()) {
+    return applyTime(date, "23:30");
+  }
+  return bumped;
 }
 
 export function DateTimePicker({
   value,
   onChange,
-  label = "Date & Time",
-  placeholder = "Select date & time",
   disabled,
+  minDate,
   className,
 }: DateTimePickerProps) {
   const [open, setOpen] = React.useState(false);
   const [timeValue, setTimeValue] = React.useState("");
+  const earliestDay = startOfDay(
+    minDate && startOfDay(minDate) > startOfToday() ? minDate : startOfToday()
+  );
 
-  // Initialize time value when date changes
   React.useEffect(() => {
     if (value) {
       const hours = value.getHours().toString().padStart(2, "0");
@@ -42,17 +80,19 @@ export function DateTimePicker({
     }
   }, [value]);
 
+  const isUnavailable = (date: Date) => {
+    if (startOfDay(date) < earliestDay) return true;
+    return Boolean(disabled?.(date));
+  };
+
   const handleDateSelect = (selectedDate: Date | undefined) => {
-    if (selectedDate && timeValue) {
-      const [hours, minutes] = timeValue.split(":").map(Number);
-      selectedDate.setHours(hours, minutes, 0, 0);
-      onChange?.(selectedDate);
-    } else if (selectedDate) {
-      // Set default time to current time
-      const now = new Date();
-      selectedDate.setHours(now.getHours(), now.getMinutes(), 0, 0);
-      onChange?.(selectedDate);
+    if (!selectedDate) {
+      onChange?.(undefined);
+      setOpen(false);
+      return;
     }
+
+    onChange?.(futureTimeOn(selectedDate, timeValue || "10:00"));
     setOpen(false);
   };
 
@@ -60,10 +100,7 @@ export function DateTimePicker({
     const time = e.target.value;
     setTimeValue(time);
     if (value && time) {
-      const [hours, minutes] = time.split(":").map(Number);
-      const newDate = new Date(value);
-      newDate.setHours(hours, minutes, 0, 0);
-      onChange?.(newDate);
+      onChange?.(futureTimeOn(value, time));
     }
   };
 
@@ -77,7 +114,7 @@ export function DateTimePicker({
               variant="outline"
               className="justify-between font-normal bg-transparent"
             >
-              {value ? value.toLocaleDateString() : "Select date"}
+              {value ? formatPickerDate(value) : "Select date"}
               <ChevronDownIcon className="h-4 w-4" />
             </Button>
           </PopoverTrigger>
@@ -87,8 +124,12 @@ export function DateTimePicker({
               selected={value}
               captionLayout="dropdown"
               onSelect={handleDateSelect}
-              disabled={disabled}
-              initialFocus
+              disabled={isUnavailable}
+              hidden={{ before: earliestDay }}
+              showOutsideDays={false}
+              defaultMonth={value && startOfDay(value) >= earliestDay ? value : earliestDay}
+              startMonth={earliestDay}
+              today={new Date()}
             />
           </PopoverContent>
         </Popover>
@@ -98,6 +139,11 @@ export function DateTimePicker({
         <Input
           type="time"
           step={60}
+          min={
+            value && startOfDay(value).getTime() === startOfToday().getTime()
+              ? `${String(new Date().getHours()).padStart(2, "0")}:${String(new Date().getMinutes()).padStart(2, "0")}`
+              : undefined
+          }
           value={timeValue}
           onChange={handleTimeChange}
           className="bg-background"

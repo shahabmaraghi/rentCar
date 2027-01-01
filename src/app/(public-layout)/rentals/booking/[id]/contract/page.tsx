@@ -1,14 +1,19 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDateTime } from "@/lib/utils";
 import { ApiError } from "@/server/http";
 import { formatAed, statusLabel } from "@/server/finance";
-import { UAE_PASS_INELIGIBLE, getRentalForActor } from "@/server/uaepass";
+import { prisma } from "@/server/db";
+import {
+  UAE_PASS_INELIGIBLE,
+  UAE_PASS_STAGING_NOTICE,
+  getRentalForActor,
+  isUaePassStaging,
+} from "@/server/uaepass";
+import { ContractActions } from "./contract-actions";
 
 const notices: Record<string, string> = {
   ineligible: UAE_PASS_INELIGIBLE,
@@ -26,20 +31,22 @@ export default async function RentalContractPage({
   const { id } = await params;
   const { notice } = await searchParams;
   const session = await getServerSession(authOptions);
-  if (!session?.user.id) {
-    redirect(`/login?callbackUrl=${encodeURIComponent(`/rentals/booking/${id}/contract`)}`);
-  }
+  const loggedIn = Boolean(session?.user.id);
 
-  let rental: Awaited<ReturnType<typeof getRentalForActor>>;
-  try {
-    rental = await getRentalForActor(id, session.user.id);
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 404) notFound();
-    redirect("/dashboard/bookings");
-  }
+  const booking = session?.user.id
+    ? await loadAuthorizedBooking(id, session.user.id)
+    : await prisma.booking.findUnique({
+        where: { id },
+        include: {
+          vehicle: true,
+          contract: true,
+          invoice: true,
+        },
+      });
 
-  const { booking } = rental;
-  const isRenter = booking.renterId === session.user.id;
+  if (!booking) notFound();
+
+  const isRenter = loggedIn && booking.renterId === session?.user.id;
   const signed = booking.contract?.status === "signed";
   const invoice = booking.invoice;
   const message = notice ? notices[notice] : undefined;
@@ -49,12 +56,19 @@ export default async function RentalContractPage({
       <div className="mb-6">
         <h1 className="text-2xl font-semibold tracking-tight">Rental contract</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Sign this agreement with UAE PASS before payment.
+          {isUaePassStaging()
+            ? "Sign this agreement before payment. UAE PASS is on staging, so you can also sign and continue here."
+            : "Sign this agreement with UAE PASS before payment."}
         </p>
       </div>
       {message ? (
-        <p className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+        <p className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
           {message}
+        </p>
+      ) : null}
+      {isUaePassStaging() ? (
+        <p className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+          {UAE_PASS_STAGING_NOTICE}
         </p>
       ) : null}
       <Card>
@@ -74,28 +88,26 @@ export default async function RentalContractPage({
           {booking.contract?.failureReason && !signed ? (
             <p className="text-muted-foreground">{booking.contract.failureReason}</p>
           ) : null}
-          <div className="flex flex-wrap gap-3 pt-2">
-            {signed ? (
-              <Button asChild>
-                <Link href={`/rentals/booking/${id}/pay`}>Continue to payment</Link>
-              </Button>
-            ) : isRenter ? (
-              <Button asChild className="bg-black text-white hover:bg-neutral-800">
-                <a href={`/api/uaepass/sign?bookingId=${id}`}>Sign with UAE PASS</a>
-              </Button>
-            ) : (
-              <p className="text-muted-foreground">Waiting for the renter to sign.</p>
-            )}
-            {booking.contract ? (
-              <Button variant="outline" asChild>
-                <a href={`/api/uaepass/contracts/${id}`} target="_blank" rel="noopener noreferrer">
-                  View contract
-                </a>
-              </Button>
-            ) : null}
-          </div>
+          <ContractActions
+            bookingId={id}
+            loggedIn={loggedIn}
+            signed={signed}
+            isRenter={Boolean(isRenter)}
+            showContract
+            allowDemoSign={isUaePassStaging()}
+          />
         </CardContent>
       </Card>
     </main>
   );
+}
+
+async function loadAuthorizedBooking(id: string, userId: string) {
+  try {
+    const rental = await getRentalForActor(id, userId);
+    return rental.booking;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) notFound();
+    redirect("/dashboard/bookings");
+  }
 }

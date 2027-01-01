@@ -21,14 +21,30 @@ function toBooking(booking: Booking) {
   };
 }
 
-function toBookingWithVehicle(booking: Booking & { vehicle: Vehicle }) {
+function toBookingWithVehicle(
+  booking: Booking & {
+    vehicle: Vehicle;
+    contract: { status: string; signedAt: Date | null } | null;
+    invoice: {
+      id: string;
+      number: string;
+      status: string;
+      totalAed: number;
+      paidAed: number;
+    } | null;
+  }
+) {
   return {
     ...toBooking(booking),
+    pickupUsedAt: booking.pickupUsedAt,
     vehicleDetails: {
       modelName: booking.vehicle.modelName,
       color: booking.vehicle.color,
       description: booking.vehicle.description,
+      plateNumber: booking.vehicle.plateNumber,
     },
+    contract: booking.contract,
+    invoice: booking.invoice,
   };
 }
 
@@ -66,14 +82,25 @@ export async function getBookingsByUserId(
   pageNumber: number,
   pageSize: number
 ) {
-  const where = (await userIsAdmin(userId))
-    ? { userId }
-    : { renterId: userId };
+  // Staff manage the whole fleet, so they see every booking.
+  const where = (await userIsAdmin(userId)) ? {} : { renterId: userId };
   const [totalCount, bookings] = await Promise.all([
     prisma.booking.count({ where }),
     prisma.booking.findMany({
       where,
-      include: { vehicle: true },
+      include: {
+        vehicle: true,
+        contract: { select: { status: true, signedAt: true } },
+        invoice: {
+          select: {
+            id: true,
+            number: true,
+            status: true,
+            totalAed: true,
+            paidAed: true,
+          },
+        },
+      },
       orderBy: { createdAt: "desc" },
       skip: (pageNumber - 1) * pageSize,
       take: pageSize,
@@ -103,6 +130,10 @@ export async function createBooking(
     throw new ApiError("The end time must be after the start time.", 400);
   }
 
+  if (startTime.getTime() < Date.now() - 5 * 60 * 1000) {
+    throw new ApiError("Pickup time cannot be in the past.", 400);
+  }
+
   const [admin, renter, vehicle] = await Promise.all([
     getAdminUser(),
     prisma.user.findUnique({ where: { id: renterId } }),
@@ -111,6 +142,20 @@ export async function createBooking(
 
   if (!renter) throw new ApiError("Renter account not found", 400);
   if (!vehicle) throw new ApiError("Vehicle not found", 400);
+
+  const overlap = await prisma.booking.findFirst({
+    where: {
+      vehicleId: input.vehicleId,
+      status: { notIn: [2, 3] },
+      startTime: { lt: endTime },
+      endTime: { gt: startTime },
+    },
+    select: { id: true },
+  });
+
+  if (overlap) {
+    throw new ApiError("This vehicle is already booked for those dates.", 409);
+  }
 
   const phone = (input.bookerPhone || renter.phoneNumber || "").trim();
 
@@ -167,6 +212,10 @@ export async function updateBooking(
 
   if (!existing) throw new ApiError("Booking not found", 404);
 
+  if (input.status === 1 && existing.status !== 1) {
+    throw new ApiError("Pickup must be confirmed by scanning the renter QR code.", 400);
+  }
+
   const booking = await prisma.booking.update({
     where: { id },
     data: {
@@ -198,6 +247,10 @@ export async function updateBookingStatus(
   if (!existing) throw new ApiError(`Booking with ID: ${id} not found`, 404);
 
   const actorIsAdmin = actor?.roles.includes("Admin");
+
+  if (status === 1) {
+    throw new ApiError("Pickup must be confirmed by scanning the renter QR code.", 400);
+  }
 
   if (actor && !actorIsAdmin) {
     if (existing.renterId !== actor.id || status !== 2 || existing.status !== 0) {

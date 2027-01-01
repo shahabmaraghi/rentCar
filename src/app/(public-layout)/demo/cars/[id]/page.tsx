@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getVehicleById } from "@/data-access/vehicle";
+import { getVehicleById } from "@/server/vehicles";
 import { formatAed } from "@/server/finance";
 import { getVehicleTypeMeta } from "@/types/vehicle.type";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +13,7 @@ export default async function DemoCarPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const vehicle = await getVehicleById(id).catch(() => null);
+  const vehicle = await getVehicleById(id);
   if (!vehicle) notFound();
 
   const meta = getVehicleTypeMeta(vehicle.type);
@@ -26,7 +26,13 @@ export default async function DemoCarPage({
           All cars
         </Link>
         <div className="relative mt-4 aspect-[16/10] overflow-hidden rounded-xl border">
-          <Image src={image} alt={vehicle.modelName} fill className="object-cover" />
+          <Image
+            src={image}
+            alt={vehicle.modelName}
+            fill
+            sizes="(max-width: 768px) 100vw, 60vw"
+            className="object-cover"
+          />
         </div>
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <h1 className="text-3xl font-semibold">{vehicle.modelName}</h1>

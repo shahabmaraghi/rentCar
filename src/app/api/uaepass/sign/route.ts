@@ -15,10 +15,11 @@ import { prisma } from "@/server/db";
 
 export async function GET(request: Request) {
   const bookingId = new URL(request.url).searchParams.get("bookingId") ?? "";
-  const contractPage = `${appBase()}/rentals/booking/${bookingId}/contract`;
+  const base = appBase(request);
+  const contractPage = `${base}/rentals/booking/${bookingId}/contract`;
   const session = await getServerSession(authOptions);
   if (!session?.user.id) {
-    return NextResponse.redirect(`${appBase()}/login?callbackUrl=${encodeURIComponent(`/rentals/booking/${bookingId}/contract`)}`);
+    return NextResponse.redirect(`${base}/login?callbackUrl=${encodeURIComponent(`/rentals/booking/${bookingId}/contract`)}`);
   }
 
   try {
@@ -27,7 +28,7 @@ export async function GET(request: Request) {
       return NextResponse.redirect(`${contractPage}?notice=ineligible`);
     }
     if (booking.contract?.status === "signed") {
-      return NextResponse.redirect(`${appBase()}/rentals/booking/${bookingId}/pay`);
+      return NextResponse.redirect(`${base}/rentals/booking/${bookingId}/pay`);
     }
 
     let invoice = booking.invoice;
@@ -58,7 +59,7 @@ export async function GET(request: Request) {
     });
     await saveContractFile(booking.id, "unsigned", pdf);
 
-    const process = await createSignerProcess(pdf, `${appBase()}/api/uaepass/sign/callback`);
+    const process = await createSignerProcess(pdf, `${base}/api/uaepass/sign/callback`, request);
     await prisma.rentalContract.upsert({
       where: { bookingId: booking.id },
       update: {

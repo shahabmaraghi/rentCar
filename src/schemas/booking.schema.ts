@@ -8,6 +8,7 @@ export const bookingSchema = z.object({
   bookerPhone: z.string(),
   // bookerPhoneCountry: z.string(),
   userId: z.string(),
+  renterId: z.string().nullable().optional(),
   vehicleId: z.string(),
   status: z.number(),
 });
@@ -17,7 +18,7 @@ export const bookingCreationSchema = z.object({
   endTime: z.date({ error: "Please provide a booking end date" }),
   bookerName: z.string({ error: "Please provide your name" }),
   bookerEmail: z.email(),
-  bookerPhone: z.string().min(10).max(20),
+  bookerPhone: z.string().trim().min(10).max(20),
   // bookerPhoneCountry: z.string("Please provide a contact number"),
   userId: z.string().optional(),
   vehicleId: z.string("Vehicle id is required"),

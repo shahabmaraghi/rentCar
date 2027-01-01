@@ -17,14 +17,15 @@ export async function GET(request: Request) {
     ? await prisma.rentalContract.findFirst({ where: { signerProcessId: processId } })
     : null;
 
+  const base = appBase(request);
   const contractPage = (bookingId: string, notice: string) =>
-    NextResponse.redirect(`${appBase()}/rentals/booking/${bookingId}/contract?notice=${notice}`);
+    NextResponse.redirect(`${base}/rentals/booking/${bookingId}/contract?notice=${notice}`);
 
   if (!contract) {
-    return NextResponse.redirect(`${appBase()}/dashboard/bookings`);
+    return NextResponse.redirect(`${base}/dashboard/bookings`);
   }
   if (contract.status === "signed") {
-    return NextResponse.redirect(`${appBase()}/rentals/booking/${contract.bookingId}/pay`);
+    return NextResponse.redirect(`${base}/rentals/booking/${contract.bookingId}/pay`);
   }
 
   const cancelled = status === "canceled" || status === "cancelled";
@@ -48,13 +49,13 @@ export async function GET(request: Request) {
   }
 
   try {
-    const token = contract.signingToken || (await signingAccessToken());
+    const token = contract.signingToken || (await signingAccessToken(request));
     let pdf: Uint8Array;
     try {
       pdf = await downloadSignedPdf(contract.documentUrl, token);
     } catch (error) {
       if (!(error instanceof ApiError) || !contract.signingToken) throw error;
-      pdf = await downloadSignedPdf(contract.documentUrl, await signingAccessToken());
+      pdf = await downloadSignedPdf(contract.documentUrl, await signingAccessToken(request));
     }
     await saveContractFile(contract.bookingId, "signed", pdf);
     await prisma.rentalContract.update({
@@ -68,7 +69,7 @@ export async function GET(request: Request) {
       },
     });
     await deleteSignerProcess(processId, token);
-    return NextResponse.redirect(`${appBase()}/rentals/booking/${contract.bookingId}/pay`);
+    return NextResponse.redirect(`${base}/rentals/booking/${contract.bookingId}/pay`);
   } catch {
     await prisma.rentalContract.update({
       where: { id: contract.id },

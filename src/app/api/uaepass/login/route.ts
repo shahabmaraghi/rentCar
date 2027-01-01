@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
-import { authorizationUrl, createLoginState } from "@/server/uaepass";
 import { safeCallbackUrl } from "@/lib/roles";
+import { authorizationUrl, createLoginState } from "@/server/uaepass";
 
 export async function GET(request: Request) {
-  const next = safeCallbackUrl(new URL(request.url).searchParams.get("next") ?? undefined);
+  const next = safeCallbackUrl(
+    new URL(request.url).searchParams.get("next") ?? undefined
+  );
   const state = createLoginState();
-  const response = NextResponse.redirect(authorizationUrl(state));
-  const secure = process.env.NODE_ENV === "production";
+  const response = NextResponse.redirect(authorizationUrl(state, request));
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  const secure = forwardedProto === "https" || new URL(request.url).protocol === "https:";
   response.cookies.set("uaepass_state", state, {
     httpOnly: true,
     sameSite: "lax",

@@ -1,4 +1,4 @@
-import { Car, LayoutDashboard, NotebookPen, Settings, Wallet } from "lucide-react";
+import { Car, LayoutDashboard, NotebookPen, QrCode, Settings, Wallet } from "lucide-react";
 
 import {
   Sidebar,
@@ -38,6 +38,11 @@ const items = [
     icon: NotebookPen,
   },
   {
+    title: "Pickup scan",
+    url: "/dashboard/pickup",
+    icon: QrCode,
+  },
+  {
     title: "Finance",
     url: "/dashboard/finance",
     icon: Wallet,
@@ -62,8 +67,8 @@ export async function AppSidebar() {
           url: "/dashboard/bookings",
           icon: NotebookPen,
         },
-        items[3],
         items[4],
+        items[5],
       ];
 
   const userDetails = {

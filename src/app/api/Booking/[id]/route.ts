@@ -11,14 +11,18 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export async function GET(
-  _req: Request,
+  req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const actor = await requireUser(req);
     const { id } = await context.params;
     const booking = await getBookingById(id);
 
     if (!booking) return new NextResponse(null, { status: 404 });
+    if (!actor.roles.includes("Admin") && booking.renterId !== actor.id) {
+      return new NextResponse("Forbidden", { status: 403 });
+    }
 
     return NextResponse.json(booking);
   } catch (error) {
@@ -31,6 +35,7 @@ export async function PUT(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    await requireUser(req, ["Admin"]);
     const { id } = await context.params;
     return NextResponse.json(await updateBooking(id, await req.json()));
   } catch (error) {
@@ -58,7 +63,7 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    await requireUser(req, ["User"]);
+    await requireUser(req, ["Admin"]);
     const { id } = await context.params;
     await deleteBooking(id);
     return noContent();

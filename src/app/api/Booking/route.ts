@@ -25,7 +25,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const actor = await requireUser(req, ["User"]);
+    const actor = await requireUser(req);
     const booking = await createBooking(actor.id, await req.json());
     return NextResponse.json(booking, { status: 201 });
   } catch (error) {
